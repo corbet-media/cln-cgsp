@@ -1339,6 +1339,7 @@ fn format_table_spec(tbl: &TableSpec, style: &ResolvedPrintStyle) -> TableSpec {
         .iter()
         .map(|h| tone::apply_prefer_words(h, &style.tone.prefer_words))
         .collect();
+    let numbers = style.numbers().0;
     let rows = tbl
         .rows
         .iter()
@@ -1346,7 +1347,12 @@ fn format_table_spec(tbl: &TableSpec, style: &ResolvedPrintStyle) -> TableSpec {
             row.iter()
                 .map(|cell| {
                     let swapped = tone::apply_prefer_words(cell, &style.tone.prefer_words);
-                    format_number_cell(&swapped, &style.graphic.number_format)
+                    // An orderer's `+12,500` is the number 12500; any other cell stays.
+                    let text = swapped.trim();
+                    let text = text.strip_prefix('+').unwrap_or(text);
+                    numbers
+                        .write(&numbers.ungrouped(text))
+                        .unwrap_or_else(|| swapped.clone())
                 })
                 .collect()
         })
@@ -1357,82 +1363,6 @@ fn format_table_spec(tbl: &TableSpec, style: &ResolvedPrintStyle) -> TableSpec {
         headers,
         rows,
     }
-}
-
-fn format_number_cell(raw: &str, mode: &str) -> String {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return raw.to_owned();
-    }
-    // Only format strict numeric strings (optional +/-, digits, optional decimal).
-    let (sign, unsigned) = if let Some(rest) = trimmed.strip_prefix('-') {
-        ("-", rest)
-    } else if let Some(rest) = trimmed.strip_prefix('+') {
-        ("", rest)
-    } else {
-        ("", trimmed)
-    };
-    let clean_digits = unsigned.replace(',', "");
-    if clean_digits.is_empty()
-        || !clean_digits.chars().all(|c| c.is_ascii_digit() || c == '.')
-        || clean_digits.matches('.').count() > 1
-    {
-        return raw.to_owned();
-    }
-    let Ok(val) = format!("{sign}{clean_digits}").parse::<f64>() else {
-        return raw.to_owned();
-    };
-    if !val.is_finite() {
-        return raw.to_owned();
-    }
-    match mode {
-        "plain" => format!("{sign}{clean_digits}"),
-        "compact-si" => {
-            let abs = val.abs();
-            if abs >= 1_000_000_000.0 {
-                trim_trailing_zeros(val / 1_000_000_000.0, "G")
-            } else if abs >= 1_000_000.0 {
-                trim_trailing_zeros(val / 1_000_000.0, "M")
-            } else if abs >= 1_000.0 {
-                trim_trailing_zeros(val / 1_000.0, "k")
-            } else {
-                format!("{sign}{clean_digits}")
-            }
-        }
-        "scientific" => format!("{val:.2e}"),
-        _ => {
-            // "grouped"
-            let (int_part, frac_part) = match clean_digits.split_once('.') {
-                Some((i, f)) => (i, Some(f)),
-                None => (clean_digits.as_str(), None),
-            };
-            let grouped = group_thousands(int_part);
-            match frac_part {
-                Some(f) => format!("{sign}{grouped}.{f}"),
-                None => format!("{sign}{grouped}"),
-            }
-        }
-    }
-}
-
-fn trim_trailing_zeros(v: f64, suffix: &str) -> String {
-    let s = format!("{v:.2}");
-    let s = s.trim_end_matches('0').trim_end_matches('.');
-    format!("{s}{suffix}")
-}
-
-fn group_thousands(int_digits: &str) -> String {
-    if int_digits.len() <= 3 {
-        return int_digits.to_owned();
-    }
-    let mut out = String::new();
-    for (i, ch) in int_digits.chars().rev().enumerate() {
-        if i > 0 && i % 3 == 0 {
-            out.push(',');
-        }
-        out.push(ch);
-    }
-    out.chars().rev().collect()
 }
 
 fn validate_md_image_target(raw_target: &str) -> Result<&str> {

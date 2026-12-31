@@ -1486,3 +1486,29 @@ fn a_continuous_page_keeps_what_has_no_next_page() {
         );
     }
 }
+
+#[test]
+fn a_german_print_writes_its_table_numbers_the_german_way() {
+    let world = World::new("german-numbers");
+    let door = crate::common::file_door(crate::common::saved_door());
+    let mut brief = base_brief();
+    brief["sections"][0]["tables"] = json!([{
+        "id": "t1",
+        "headers": ["Messung", "Wert"],
+        "rows": [["Impulse", "1234567"], ["Anteil", "0.5"], ["Vermerk", "1,5"]]
+    }]);
+    let mut order = make_order(KIND_PRINT, brief);
+    order.language = Some("de".to_owned());
+    let captured = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let tools = capture_tools(std::sync::Arc::clone(&captured));
+    let mut env = world.env(&order, &door);
+    env.tools = Some(&tools);
+    let outcome = cgs::kit::run(&Print::new(), &order, &env).unwrap();
+    assert_eq!(outcome.state, OrderState::Made, "{outcome:#?}");
+    let plan = captured.lock().unwrap().clone().expect("plan captured");
+    let pages = serde_json::to_string(&plan.pages).unwrap();
+    // The orderer's own `1,5` is German already and stays.
+    for written in ["\"1.234.567\"", "\"0,5\"", "\"1,5\""] {
+        assert!(pages.contains(written), "{written} missing in {pages}");
+    }
+}

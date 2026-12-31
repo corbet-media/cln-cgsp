@@ -9,6 +9,7 @@ use cgs::door::Usual;
 use cgs::faces::Fonts;
 use cgs::noun::PersonNote;
 use cgs_colour::{Rgba, contrast};
+use cgs_design::number::{Compact, Form, Habit, Numbers};
 use cgs_design::words::has_affirmative_phrase;
 use cgs_design::{
     BrandTokens, DesignReader, MarkRules, OpenChoice, OutlineSpec, PageLayout, Palette,
@@ -366,6 +367,8 @@ pub struct ResolvedPrintStyle {
     pub graphic: GraphicParams,
     pub image: ImageParams,
     pub tone: ToneGuidance,
+    /// The language the pages are written in: the order's, else the tone's; `None` is English.
+    pub language: Option<String>,
     pub entry_words: Vec<String>,
     pub person_words: Vec<String>,
     pub used_fields: BTreeMap<String, Vec<String>>,
@@ -477,6 +480,10 @@ impl ResolvedPrintStyle {
             &mut record.not_followed,
         );
 
+        let language = order_language
+            .map(str::to_owned)
+            .or_else(|| tone.language_tag.clone());
+
         Self {
             description_name,
             colours: pal,
@@ -488,6 +495,7 @@ impl ResolvedPrintStyle {
             graphic,
             image,
             tone,
+            language,
             entry_words,
             person_words: person_notes.iter().map(|n| n.text.clone()).collect(),
             used_fields: record.used_fields,
@@ -569,6 +577,24 @@ impl ResolvedPrintStyle {
             value,
             reason,
         });
+    }
+
+    /// The writer of the numbers in printed tables, and what to tell where the language of the
+    /// pages cannot be written as the design asks.
+    pub fn numbers(&self) -> (Numbers, Option<FieldAdjustment>) {
+        // The design says one of the four forms, so the fallback is never taken.
+        let form = Form::named(&self.graphic.number_format).unwrap_or(Form::Grouped);
+        // Print shortens to two decimals and writes a billion as `G`.
+        let habit = Habit {
+            compact: Compact {
+                places: 2,
+                large_places: 2,
+                billion: 'G',
+                ..Habit::USUAL.compact
+            },
+            ..Habit::USUAL
+        };
+        Numbers::new(form, habit, self.language.as_deref())
     }
 
     /// Which said colours these pages show in another form.

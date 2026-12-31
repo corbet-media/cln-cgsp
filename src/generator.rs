@@ -206,6 +206,7 @@ impl Generator for Print {
                 style.adjustments(&compiled.print_plan.pages),
                 passed_over,
                 compiled.told,
+                style.numbers().1.into_iter().collect(),
             ]
             .concat(),
             used_fields: style.used_fields,

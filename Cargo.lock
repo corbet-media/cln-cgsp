@@ -199,8 +199,8 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "cgs"
-version = "0.7.0"
-source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=e5a8e7a621e699c6f0c8738c790c95b16110dc10#e5a8e7a621e699c6f0c8738c790c95b16110dc10"
+version = "0.8.0"
+source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=d42b2927c08025d617ae17c7e837fd659672661e#d42b2927c08025d617ae17c7e837fd659672661e"
 dependencies = [
  "base64",
  "cal",
@@ -221,13 +221,13 @@ dependencies = [
 
 [[package]]
 name = "cgs-colour"
-version = "0.7.0"
-source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=e5a8e7a621e699c6f0c8738c790c95b16110dc10#e5a8e7a621e699c6f0c8738c790c95b16110dc10"
+version = "0.8.0"
+source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=d42b2927c08025d617ae17c7e837fd659672661e#d42b2927c08025d617ae17c7e837fd659672661e"
 
 [[package]]
 name = "cgs-convert"
-version = "0.7.0"
-source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=e5a8e7a621e699c6f0c8738c790c95b16110dc10#e5a8e7a621e699c6f0c8738c790c95b16110dc10"
+version = "0.8.0"
+source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=d42b2927c08025d617ae17c7e837fd659672661e#d42b2927c08025d617ae17c7e837fd659672661e"
 dependencies = [
  "cal",
  "data-url",
@@ -244,20 +244,21 @@ dependencies = [
 
 [[package]]
 name = "cgs-design"
-version = "0.7.0"
-source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=e5a8e7a621e699c6f0c8738c790c95b16110dc10#e5a8e7a621e699c6f0c8738c790c95b16110dc10"
+version = "0.8.0"
+source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=d42b2927c08025d617ae17c7e837fd659672661e#d42b2927c08025d617ae17c7e837fd659672661e"
 dependencies = [
  "cgs",
  "cgs-colour",
  "cgs-tone",
+ "cnumber",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "cgs-testfonts"
-version = "0.7.0"
-source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=e5a8e7a621e699c6f0c8738c790c95b16110dc10#e5a8e7a621e699c6f0c8738c790c95b16110dc10"
+version = "0.8.0"
+source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=d42b2927c08025d617ae17c7e837fd659672661e#d42b2927c08025d617ae17c7e837fd659672661e"
 dependencies = [
  "serde_json",
  "sha2",
@@ -265,8 +266,8 @@ dependencies = [
 
 [[package]]
 name = "cgs-tone"
-version = "0.7.0"
-source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=e5a8e7a621e699c6f0c8738c790c95b16110dc10#e5a8e7a621e699c6f0c8738c790c95b16110dc10"
+version = "0.8.0"
+source = "git+https://git.corbet.ch/corbet-media/cln-cgs.git?rev=d42b2927c08025d617ae17c7e837fd659672661e#d42b2927c08025d617ae17c7e837fd659672661e"
 dependencies = [
  "serde",
  "serde_json",
@@ -319,6 +320,16 @@ name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
+
+[[package]]
+name = "cnumber"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f0725473ce6bea1365d1d2aff8b2c45e2ea017f10bf0f2ece1951a151aadf774"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "color_quant"
@@ -1449,9 +1460,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.157"
+version = "1.0.158"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+checksum = "32677bed4724cf5acfc0a6e253be59bdf934239bd35e0e5f7c67966db69bf39a"
 dependencies = [
  "itoa",
  "memchr",
