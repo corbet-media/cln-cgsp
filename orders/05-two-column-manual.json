@@ -1,0 +1,37 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000205",
+  "kind": "print.document",
+  "words": "2 columns",
+  "brief": {
+    "title": "Rotary Actuator Calibration Manual",
+    "summary": "Two-column workshop reference manual with torque limits and zero-stop calibration steps.",
+    "documentKind": "manual",
+    "author": "Mechatronics Lab",
+    "date": "2026-12-28",
+    "reference": "MAN-ACT-12",
+    "sections": [
+      {
+        "id": "zero-stop",
+        "title": "Zero-stop alignment",
+        "paragraphs": [
+          "Loosen the split collar clamp and rotate the mechanical stop pin until the pointer aligns with the zero witness mark on the housing.",
+          "Torque both socket cap screws evenly in alternating quarter turns to prevent cam binding under thermal expansion."
+        ],
+        "tables": [
+          {
+            "id": "torque-spec",
+            "caption": "Fastener torque values.",
+            "headers": ["Fastener", "Size", "Torque (Nm)"],
+            "rows": [
+              ["Collar clamp", "M5", "5.8"],
+              ["End cap", "M4", "3.1"]
+            ]
+          }
+        ]
+      }
+    ],
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:04:00.000Z[UTC]"
+}

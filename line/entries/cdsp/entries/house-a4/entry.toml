@@ -1,0 +1,17 @@
+contract = 1
+about = "Standard A4 technical print layout for cgs-line verification."
+state = "draft"
+
+[fields]
+look = "house-light"
+format = "a4"
+orientation = "portrait"
+sides = "single"
+margin-top = 20.0
+margin-bottom = 20.0
+margin-inner = 20.0
+margin-outer = 20.0
+columns = 1
+header-place = "outer"
+footer-place = "outer"
+page-numbering = "arabic"

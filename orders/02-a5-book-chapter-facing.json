@@ -1,0 +1,38 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000202",
+  "kind": "print.document",
+  "words": "a5 facing pages",
+  "brief": {
+    "title": "Notes on Alpine Hydrology",
+    "subtitle": "Chapter One: Meltwater Gauges",
+    "summary": "A5 facing-spread book chapter setting baseline observations for seasonal snowpack discharge.",
+    "documentKind": "book",
+    "author": "Clara Moser",
+    "date": "2026-12-28",
+    "sections": [
+      {
+        "id": "chapter-1",
+        "title": "Early spring gauges",
+        "pageType": "opener",
+        "paragraphs": [
+          "High-elevation weirs begin recording diurnal melt pulses in late March whenever south-facing slopes clear above two thousand metres.",
+          "Continuous stage loggers eliminate manual reading gaps during rapid nocturnal freeze-thaw cycles across narrow limestone catchments."
+        ],
+        "notes": [
+          { "id": "fn-1", "text": "Calibrated annually against salt-dilution measurements." }
+        ]
+      },
+      {
+        "id": "chapter-2",
+        "title": "Sediment traps",
+        "pageType": "opener",
+        "paragraphs": [
+          "Coarse gravel accumulates behind intake sills after convective summer storms and must be cleared before autumn low-flow surveys."
+        ]
+      }
+    ],
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:01:00.000Z[UTC]"
+}

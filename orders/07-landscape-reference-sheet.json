@@ -1,0 +1,30 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000207",
+  "kind": "print.document",
+  "words": "landscape, 2 columns",
+  "brief": {
+    "title": "Quick-Reference Control Panel Wiring Sheet",
+    "summary": "Landscape two-column laminated bench reference sheet.",
+    "documentKind": "brief",
+    "reference": "WIR-2026-B",
+    "sections": [
+      {
+        "id": "terminals",
+        "title": "Terminal assignments",
+        "paragraphs": [
+          "All 24 V DC sensor loops land on the upper DIN rail block with brown conductors wired to supply and blue conductors to common return.",
+          "Shield drain wires terminate exclusively at the cabinet earth bar to avoid ground loops across analog transducer channels."
+        ],
+        "callouts": [
+          {
+            "title": "Polarity note",
+            "body": "Verify DC bus polarity with a multimeter before seating PLC input cards."
+          }
+        ]
+      }
+    ],
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:06:00.000Z[UTC]"
+}

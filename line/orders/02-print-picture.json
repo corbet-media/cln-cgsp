@@ -1,0 +1,55 @@
+{
+  "contract": 1,
+  "order": "0194e220-0000-7000-8000-000000000302",
+  "kind": "print.document",
+  "zone": "private",
+  "language": "en-GB",
+  "entries": {
+    "brand": "northline",
+    "look": "house-light",
+    "page": "house-a4",
+    "image": "editorial"
+  },
+  "brief": {
+    "title": "North pump bay inspection sheet",
+    "summary": "Printable sheet embedding an editorial photograph contracted from cgsi.",
+    "documentKind": "brief",
+    "sections": [
+      {
+        "id": "site-photo",
+        "title": "Intake bay view",
+        "paragraphs": [
+          "The photograph below shows the cast-iron strainer housing along the north pump bay wall."
+        ],
+        "figures": [
+          {
+            "id": "fig-bay",
+            "caption": "Cast-iron intake strainer housing.",
+            "alt": "Cast-iron intake strainer housing beside the north bay walkway",
+            "width": "span-all",
+            "imagePart": {
+              "role": "bay-photo",
+              "brief": {
+                "title": "Intake strainer housing",
+                "picture": "Cast-iron pump intake strainer bolted beside a concrete bay wall in clear daylight",
+                "aspect": "4:3",
+                "minWidth": 64,
+                "alt": {
+                  "en-GB": "Cast-iron pump intake strainer beside a concrete bay wall"
+                },
+                "people": []
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": ["001"],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:21:00.000Z[UTC]"
+}

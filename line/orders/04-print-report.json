@@ -1,0 +1,40 @@
+{
+  "contract": 1,
+  "order": "0194e220-0000-7000-8000-000000000304",
+  "kind": "print.document",
+  "language": "en-GB",
+  "entries": {
+    "brand": "northline",
+    "look": "house-light",
+    "page": "house-a4"
+  },
+  "brief": {
+    "title": "Storage pool latency edition",
+    "summary": "Typeset print edition assembled directly from a finished report.document part.",
+    "documentKind": "report",
+    "sourceReport": {
+      "role": "audit-report",
+      "brief": {
+        "title": "Q4 storage latency audit",
+        "summary": "Median write p95 latency dropped after metadata pool isolation.",
+        "chapters": [
+          {
+            "id": "observed-latency",
+            "title": "Observed pool latency",
+            "paragraphs": [
+              "Isolating metadata journals removed tail stalls during nightly snapshot compaction.",
+              "Bulk throughput stayed flat while write variance narrowed across all four nodes."
+            ]
+          }
+        ]
+      }
+    },
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": ["001"],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:23:00.000Z[UTC]"
+}

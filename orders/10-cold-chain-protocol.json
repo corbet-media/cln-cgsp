@@ -1,0 +1,46 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000210",
+  "kind": "print.document",
+  "language": "en",
+  "brief": {
+    "title": "Cold-Chain Warehouse Temperature Protocol",
+    "summary": "Printed SOP with inspection tables, compliance callout, and explicit text alternative.",
+    "documentKind": "report",
+    "author": "Quality Assurance",
+    "date": "2026-12-28",
+    "reference": "SOP-CC-09",
+    "sections": [
+      {
+        "id": "zones",
+        "title": "Storage temperature zones",
+        "paragraphs": [
+          "Chilled bays maintain between two and four degrees Celsius with continuous dual-probe logging near loading dock doors.",
+          "Any excursion exceeding thirty minutes triggers an immediate quarantine hold until quality assurance signs off batch integrity."
+        ],
+        "tables": [
+          {
+            "id": "zone-limits",
+            "caption": "Warehouse bay thresholds.",
+            "headers": ["Zone", "Target", "Alarm"],
+            "rows": [
+              ["Bay A", "2-4 C", "> 6 C"],
+              ["Bay B", "-20 C", "> -16 C"]
+            ]
+          }
+        ],
+        "callouts": [
+          {
+            "title": "Door seal check",
+            "body": "Inspect dock leveler rubber curtains weekly for tears."
+          }
+        ]
+      }
+    ],
+    "alt": {
+      "en": "Cold-Chain Warehouse Temperature Protocol SOP with bay limits and door seal check."
+    },
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:09:00.000Z[UTC]"
+}

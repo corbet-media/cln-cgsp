@@ -1,0 +1,44 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000201",
+  "kind": "print.document",
+  "brief": {
+    "title": "Pump Station Intake Inspection Brief",
+    "subtitle": "Winter Readiness Checklist",
+    "summary": "A4 single-sided technical brief covering strainer checks, bypass valves, and pressure logs.",
+    "documentKind": "brief",
+    "author": "Operations Engineering",
+    "date": "2026-12-28",
+    "reference": "OPS-BRF-201",
+    "sections": [
+      {
+        "id": "strainer-checks",
+        "title": "Strainer housing checks",
+        "paragraphs": [
+          "Isolate the main intake valve before unbolting the basket strainer flange and inspecting gaskets for frost brittle cracks.",
+          "Record static head pressure on both gauges after reassembly and bleed trapped air from the upper petcock."
+        ],
+        "tables": [
+          {
+            "id": "thresholds",
+            "caption": "Acceptable pressure drop limits.",
+            "headers": ["Stage", "Min (bar)", "Max (bar)"],
+            "rows": [
+              ["Clean basket", "0.10", "0.25"],
+              ["Service trigger", "0.60", "0.85"]
+            ]
+          }
+        ],
+        "callouts": [
+          {
+            "title": "Lockout required",
+            "body": "Tag the primary breaker before removing any flange bolts.",
+            "tone": "warning"
+          }
+        ]
+      }
+    ],
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:00:00.000Z[UTC]"
+}

@@ -1,0 +1,130 @@
+{
+  "contract": 1,
+  "order": "0194e220-0000-7000-8000-000000000303",
+  "kind": "print.document",
+  "language": "en-GB",
+  "entries": {
+    "brand": "northline",
+    "look": "house-light",
+    "page": "house-a4",
+    "graphic": "house-chart"
+  },
+  "brief": {
+    "title": "Telemetry graphics sheet",
+    "summary": "Printable manual contracting graphic.chart, graphic.diagram, graphic.icon, and graphic.card from cgsg.",
+    "documentKind": "manual",
+    "sections": [
+      {
+        "id": "charts-and-flows",
+        "title": "Station figures",
+        "paragraphs": [
+          "The figures below combine quarterly throughput, loop flow, valve icon, and headline summary card."
+        ],
+        "figures": [
+          {
+            "id": "fig-chart",
+            "caption": "Quarterly flow rate chart.",
+            "graphicPart": {
+              "role": "flow-chart",
+              "kind": "graphic.chart",
+              "brief": {
+                "chart": "bar",
+                "title": "Flow rose across quarters",
+                "takeaway": "Q3 rose 28% over Q1",
+                "series": [
+                  {
+                    "name": "Flow",
+                    "highlight": true,
+                    "points": [
+                      { "x": "Q1", "y": 140 },
+                      { "x": "Q2", "y": 162 },
+                      { "x": "Q3", "y": 180 }
+                    ]
+                  }
+                ],
+                "yLabel": "L/s"
+              }
+            }
+          },
+          {
+            "id": "fig-diagram",
+            "caption": "Bypass loop schematic.",
+            "graphicPart": {
+              "role": "loop-diagram",
+              "kind": "graphic.diagram",
+              "brief": {
+                "title": "Intake to strainer flow",
+                "nodes": [
+                  { "id": "intake", "label": "Intake" },
+                  { "id": "strainer", "label": "Strainer", "highlight": true }
+                ],
+                "edges": [
+                  { "from": "intake", "to": "strainer" }
+                ]
+              }
+            }
+          },
+          {
+            "id": "fig-icon",
+            "caption": "Isolation valve badge.",
+            "graphicPart": {
+              "role": "valve-icon",
+              "kind": "graphic.icon",
+              "brief": {
+                "name": "valve",
+                "shapes": [
+                  { "type": "rect", "x": 4, "y": 4, "width": 16, "height": 16, "accent": true },
+                  { "type": "line", "x1": 4, "y1": 12, "x2": 20, "y2": 12 }
+                ]
+              }
+            }
+          },
+          {
+            "id": "fig-card",
+            "caption": "Uptime summary card.",
+            "graphicPart": {
+              "role": "uptime-card",
+              "kind": "graphic.card",
+              "brief": {
+                "title": "Monthly uptime target",
+                "number": { "value": "99.4%", "label": "pump availability" },
+                "text": "All northern stations met the monthly target."
+              }
+            }
+          },
+          {
+            "id": "fig-markup",
+            "caption": "Annotated bypass loop schematic.",
+            "graphicPart": {
+              "role": "loop-markup",
+              "kind": "graphic.markup",
+              "inputPart": "loop-diagram",
+              "brief": {
+                "title": "Strainer focus callout",
+                "items": [
+                  {
+                    "type": "frame",
+                    "id": "strainer-box",
+                    "x": 150,
+                    "y": 150,
+                    "width": 650,
+                    "height": 650,
+                    "label": "Strainer",
+                    "color": "accent"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": ["001"],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:22:00.000Z[UTC]"
+}

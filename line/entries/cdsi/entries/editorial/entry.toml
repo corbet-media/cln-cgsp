@@ -1,0 +1,24 @@
+contract = 1
+about = "Editorial daylight photography with mid-key luminance, muted chroma, and normal contrast."
+state = "draft"
+
+[fields]
+character = ["quiet", "tactile", "unposed"]
+signature = "Soft side light raking across real worn surfaces."
+never = ["stock-smiles", "neon", "lens-flare"]
+medium = "photograph"
+shading = "photoreal"
+linework = "none"
+stylisation = "photorealistic"
+texture = ["film-grain", "matte"]
+light-quality = "soft"
+light-key = "mid-key"
+light-direction = ["side"]
+light-source = ["window"]
+colour-harmony = "analogous"
+saturation = "low"
+contrast = "normal"
+shot-size = "medium-close"
+camera-angle = ["eye-level"]
+text-in-image = "diegetic"
+aspect = "4:3"

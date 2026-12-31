@@ -1,0 +1,9 @@
+contract = 1
+about = "House chart graphic styling for cgs-line verification."
+state = "draft"
+
+[fields]
+look = "house-light"
+number-format = "grouped"
+mark-contrast-min = 3.0
+colour-strategy = "accent-highlight"

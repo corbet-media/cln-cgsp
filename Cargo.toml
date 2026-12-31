@@ -1,0 +1,51 @@
+[package]
+name = "cgsp"
+description = "Media print: print documents (`print.document`) planned with cdsp/cdsl/cdsb/cdso/cdst/cdsg/cdsi, contracted parts, and PDF output through an engine port."
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "build.rs"
+default-run = "cgsp"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "cgsp"
+path = "src/main.rs"
+
+[[bin]]
+name = "cgsp-typst"
+path = "tools/typst/main.rs"
+
+[dependencies]
+# Root media kit, nouns, store, door, parts, tools, CLI.
+cgs = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "ca24ea9ea2e0bb3214ddbd9b7ba7e6aa788c7811" }
+# Reads cds descriptions for every kitchen: colours that fit each other, type, spacing, and what was not followed.
+cgs-design = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "ca24ea9ea2e0bb3214ddbd9b7ba7e6aa788c7811" }
+# Root colour math (sRGB/RGBA, WCAG 2 contrast, OKLab).
+cgs-colour = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "ca24ea9ea2e0bb3214ddbd9b7ba7e6aa788c7811" }
+# Root media header/size converters for intrinsic raster dimensions.
+cgs-convert = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "ca24ea9ea2e0bb3214ddbd9b7ba7e6aa788c7811" }
+# Root cdst tone reading, prompt instructions, and cdsq/checks/tone.toml code checks.
+cgs-tone = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "ca24ea9ea2e0bb3214ddbd9b7ba7e6aa788c7811" }
+# Decompress /FlateDecode PDF content streams when inspecting engine outputs (already in root's lockfile).
+flate2 = "1"
+# Safe process-group cleanup and openat/O_NOFOLLOW/O_NONBLOCK path reads (already in root's lockfile).
+rustix = { version = "1", features = ["process", "fs"] }
+# JSON Schema generation for print.document brief.
+schemars = "1.2.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[build-dependencies]
+# Stamps the commit into the binary so recipes pin the exact code that made them.
+cgs = { git = "https://git.corbet.ch/corbet-media/cln-cgs.git", rev = "ca24ea9ea2e0bb3214ddbd9b7ba7e6aa788c7811" }
+
+[dev-dependencies]
+jsonschema = { version = "0.68", default-features = false }
+toml = "1"
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

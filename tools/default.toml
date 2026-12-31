@@ -1,0 +1,5 @@
+contract = 1
+
+[kind."print.document"]
+tool = "typst"
+reason = "Compiles deterministic Tagged PDF 1.7 with plan-folder font isolation, /Lang, /Alt, /PageLabels, /Outlines, and trim/bleed boxes."

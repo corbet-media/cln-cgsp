@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""Minimal stand-in engine for `cgs-line` speaking cgsp's ToolsPort CLI contract."""
+
+import json
+import os
+import sys
+
+PT_PER_MM = 72.0 / 25.4
+
+
+def hex_rgb01(h):
+    h = (h or "#0F172A").lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    return [int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]
+
+
+def rel_lum(rgb):
+    def lin(c):
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = lin(rgb[0]), lin(rgb[1]), lin(rgb[2])
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(a, b):
+    la, lb = rel_lum(a), rel_lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def esc(s):
+    return "".join(
+        "\\\\"
+        if c == "\\"
+        else "\\("
+        if c == "("
+        else "\\)"
+        if c == ")"
+        else c
+        if 32 <= ord(c) < 127
+        else " "
+        for c in s
+    )
+
+
+def sanitize_font_name(raw, bold):
+    cleaned = "".join(ch for ch in raw if ch.isalnum())
+    if not cleaned:
+        return "Helvetica-Bold" if bold else "Helvetica"
+    return f"{cleaned}-Bold" if bold and "bold" not in cleaned.lower() else cleaned
+
+
+def pick_font(look, key, bold):
+    faces = look.get(key) or []
+    raw = (faces[0] if faces else "").strip()
+    low = raw.lower()
+    if not raw or low in ("sans-serif", "sansserif", "sans"):
+        return "Helvetica-Bold" if bold else "Helvetica"
+    if low == "serif":
+        return "Times-Bold" if bold else "Times-Roman"
+    if low in ("monospace", "mono"):
+        return "Courier-Bold" if bold else "Courier"
+    return sanitize_font_name(raw, bold)
+
+
+def refuse(code, reason):
+    print(json.dumps({"code": code, "reason": reason}), file=sys.stderr)
+    sys.exit(1)
+
+
+if len(sys.argv) < 2:
+    refuse("invalid", "usage: engine <facts | build --plan <file> --out <dir>>")
+
+cmd = sys.argv[1]
+if cmd == "facts":
+    print(
+        json.dumps(
+            {
+                "name": "typst",
+                "version": "0.1.0",
+                "backend": "line-standin-pdf-1.4",
+                "pdfVersion": "1.4",
+            }
+        )
+    )
+    sys.exit(0)
+
+if cmd != "build" or "--plan" not in sys.argv or "--out" not in sys.argv:
+    refuse("invalid", "usage: engine build --plan <file> --out <dir>")
+
+plan_idx = sys.argv.index("--plan") + 1
+out_idx = sys.argv.index("--out") + 1
+if plan_idx >= len(sys.argv) or out_idx >= len(sys.argv):
+    refuse("invalid", "missing --plan or --out argument")
+
+plan_path = sys.argv[plan_idx]
+out_dir = sys.argv[out_idx]
+with open(plan_path, "r", encoding="utf-8") as fp:
+    plan = json.load(fp)
+
+look = plan["design"]["look"]
+page_design = plan["design"]["page"]
+graphic = plan["design"]["graphic"]
+ground = hex_rgb01(look.get("ground", "#FFFFFF"))
+ink = hex_rgb01(look.get("ink", "#0F172A"))
+muted = hex_rgb01(look.get("inkMuted", "#475569"))
+surface = hex_rgb01(look.get("surface", "#F8FAFC"))
+mark_contrast_min = float(graphic.get("markContrastMin", 3.0))
+rule_col = muted if contrast_ratio(muted, ground) >= mark_contrast_min else ink
+polarity = look.get("polarity", "light")
+body_pt = float(look.get("typeBasePx", 14.0)) * (72.0 / 96.0)
+col_rule = page_design.get("columnRule", "none")
+
+f1_name = pick_font(look, "bodyFace", False)
+f2_name = pick_font(look, "displayFace", True)
+f3_name = pick_font(look, "monoFace", False)
+
+lang_entry = f" /Lang ({esc(plan['language'])})" if plan.get("language") else ""
+objs = [
+    (1, f"<< /Type /Catalog /Pages 2 0 R{lang_entry} >>"),
+    (3, f"<< /Type /Font /Subtype /Type1 /BaseFont /{f1_name} >>"),
+    (4, f"<< /Type /Font /Subtype /Type1 /BaseFont /{f2_name} >>"),
+    (5, f"<< /Type /Font /Subtype /Type1 /BaseFont /{f3_name} >>"),
+    (6, f"<< /Title ({esc(plan['title'])}) >>"),
+]
+page_ids = []
+nid = 7
+marks = [
+    {
+        "id": "page",
+        "role": "page",
+        "page": 1,
+        "length": len(plan["pages"]),
+        "words": f"{len(plan['pages'])} page(s)",
+    }
+]
+seen_marks = {"page"}
+
+for pg in plan["pages"]:
+    bleed_pt = pg["bleedMm"] * PT_PER_MM
+    tw = pg["trimWidthMm"] * PT_PER_MM
+    th = pg["trimHeightMm"] * PT_PER_MM
+    mw, mh = tw + 2 * bleed_pt, th + 2 * bleed_pt
+    tx = lambda x: (pg["bleedMm"] + x) * PT_PER_MM
+    ty = lambda y: (pg["bleedMm"] + pg["trimHeightMm"] - y) * PT_PER_MM
+    st = []
+    if pg["pageType"] != "blank":
+        if polarity == "dark" or ground != [1.0, 1.0, 1.0]:
+            st.append(
+                f"{ground[0]:.3f} {ground[1]:.3f} {ground[2]:.3f} rg 0 0 {mw:.2f} {mh:.2f} re f"
+            )
+        for fm in pg.get("foldMarks", []):
+            y = ty(fm["yMm"])
+            st.append(
+                f"{ink[0]:.3f} {ink[1]:.3f} {ink[2]:.3f} RG 0.5 w {tx(2):.2f} {y:.2f} m {tx(7):.2f} {y:.2f} l S"
+            )
+        for kind_key, fy_mm, ry_mm in [
+            ("header", max(5.0, pg["marginTopMm"] * 0.55), max(8.0, pg["marginTopMm"] - 2.0)),
+            (
+                "footer",
+                pg["trimHeightMm"] - max(5.0, pg["marginBottomMm"] * 0.45),
+                pg["trimHeightMm"] - pg["marginBottomMm"] + 2.0,
+            ),
+        ]:
+            f = pg.get(kind_key)
+            if f:
+                fy = ty(fy_mm)
+                if f.get("leftText"):
+                    st.append(
+                        f"BT /F1 8.5 Tf {muted[0]:.3f} {muted[1]:.3f} {muted[2]:.3f} rg 1 0 0 1 {tx(pg['bodyXMm']):.2f} {fy:.2f} Tm ({esc(f['leftText'])}) Tj ET"
+                    )
+                if f.get("centreText"):
+                    st.append(
+                        f"BT /F1 8.5 Tf {muted[0]:.3f} {muted[1]:.3f} {muted[2]:.3f} rg 1 0 0 1 {tx(pg['bodyXMm']+pg['bodyWidthMm']*0.4):.2f} {fy:.2f} Tm ({esc(f['centreText'])}) Tj ET"
+                    )
+                if f.get("rightText"):
+                    st.append(
+                        f"BT /F1 8.5 Tf {muted[0]:.3f} {muted[1]:.3f} {muted[2]:.3f} rg 1 0 0 1 {tx(pg['bodyXMm']+pg['bodyWidthMm']-25):.2f} {fy:.2f} Tm ({esc(f['rightText'])}) Tj ET"
+                    )
+                ry = ty(ry_mm)
+                x0, x1 = tx(pg["bodyXMm"]), tx(pg["bodyXMm"] + pg["bodyWidthMm"])
+                if f.get("rule") == "hairline":
+                    st.append(
+                        f"{rule_col[0]:.3f} {rule_col[1]:.3f} {rule_col[2]:.3f} RG 0.5 w {x0:.2f} {ry:.2f} m {x1:.2f} {ry:.2f} l S"
+                    )
+                elif f.get("rule") == "double":
+                    st.append(
+                        f"{rule_col[0]:.3f} {rule_col[1]:.3f} {rule_col[2]:.3f} RG 0.5 w {x0:.2f} {ry:.2f} m {x1:.2f} {ry:.2f} l S {x0:.2f} {ry-1.5:.2f} m {x1:.2f} {ry-1.5:.2f} l S"
+                    )
+
+        paras = [b for b in pg["blocks"] if b["kind"] == "paragraph"]
+        cols = pg.get("columns", [])
+        if paras and len(cols) > 1 and col_rule != "none":
+            p_min = min(b["yMm"] for b in paras)
+            p_max = max(b["yMm"] + b["heightMm"] for b in paras)
+            if p_max - p_min >= 11.0:
+                y0, y1 = ty(p_min), ty(p_max)
+                for idx in range(len(cols) - 1):
+                    mid = (cols[idx]["xMm"] + cols[idx]["widthMm"] + cols[idx + 1]["xMm"]) * 0.5
+                    xm = tx(mid)
+                    if col_rule == "double":
+                        st.append(
+                            f"{rule_col[0]:.3f} {rule_col[1]:.3f} {rule_col[2]:.3f} RG 0.5 w {xm-1:.2f} {y0:.2f} m {xm-1:.2f} {y1:.2f} l S {xm+1:.2f} {y0:.2f} m {xm+1:.2f} {y1:.2f} l S"
+                        )
+                    else:
+                        st.append(
+                            f"{rule_col[0]:.3f} {rule_col[1]:.3f} {rule_col[2]:.3f} RG 0.5 w {xm:.2f} {y0:.2f} m {xm:.2f} {y1:.2f} l S"
+                        )
+
+        for blk in pg["blocks"]:
+            k = blk["kind"]
+            if k == "title":
+                y_cur = blk["yMm"]
+                if blk.get("brandName"):
+                    st.append(
+                        f"BT /F2 9.0 Tf {ink[0]:.3f} {ink[1]:.3f} {ink[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']):.2f} {ty(y_cur+3.2):.2f} Tm ({esc(blk['brandName'])}) Tj ET"
+                    )
+                    y_cur += 4.5
+                if blk.get("brandSlogan"):
+                    st.append(
+                        f"BT /F1 8.5 Tf {muted[0]:.3f} {muted[1]:.3f} {muted[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']):.2f} {ty(y_cur+3.0):.2f} Tm ({esc(blk['brandSlogan'])}) Tj ET"
+                    )
+                    y_cur += 4.2
+                st.append(
+                    f"BT /F2 {blk['fontPt']:.2f} Tf {ink[0]:.3f} {ink[1]:.3f} {ink[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']):.2f} {ty(y_cur+blk['fontPt']/PT_PER_MM):.2f} Tm ({esc(blk['title'])}) Tj ET"
+                )
+            elif k == "heading":
+                mid = f"page:{blk['sectionId']}"
+                if mid not in seen_marks:
+                    seen_marks.add(mid)
+                    marks.append(
+                        {
+                            "id": mid,
+                            "role": "page",
+                            "page": pg["pageNumber"],
+                            "length": 1,
+                            "words": blk["text"],
+                        }
+                    )
+                st.append(
+                    f"BT /F2 {blk['fontPt']:.2f} Tf {ink[0]:.3f} {ink[1]:.3f} {ink[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']):.2f} {ty(blk['yMm']+blk['fontPt']/PT_PER_MM):.2f} Tm ({esc(blk['text'])}) Tj ET"
+                )
+            elif k == "paragraph":
+                lmm = blk["leadingPt"] / PT_PER_MM
+                align = blk.get("alignment", "left")
+                for i, ln in enumerate(blk["lines"]):
+                    first_indent = blk.get("indentMm", 0.0) if i == 0 else 0.0
+                    x_off = first_indent
+                    if align == "right":
+                        est = len(ln) * (blk["fontPt"] * 0.45 / PT_PER_MM)
+                        x_off = max(0.0, blk["widthMm"] - est)
+                    elif align == "centre":
+                        est = len(ln) * (blk["fontPt"] * 0.45 / PT_PER_MM)
+                        x_off = max(0.0, (blk["widthMm"] - est) * 0.5)
+                    st.append(
+                        f"BT /F1 {blk['fontPt']:.2f} Tf {ink[0]:.3f} {ink[1]:.3f} {ink[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']+x_off):.2f} {ty(blk['yMm']+(i+0.8)*lmm):.2f} Tm ({esc(ln)}) Tj ET"
+                    )
+            elif k == "figure":
+                mid = f"figure:{blk['figureId']}"
+                if mid not in seen_marks:
+                    seen_marks.add(mid)
+                    marks.append(
+                        {
+                            "id": mid,
+                            "role": "figure",
+                            "page": pg["pageNumber"],
+                            "xMm": blk["xMm"],
+                            "yMm": blk["yMm"],
+                            "widthMm": blk["widthMm"],
+                            "heightMm": blk["heightMm"],
+                            "length": 1,
+                            "words": blk["caption"],
+                        }
+                    )
+                rx, ry = tx(blk["xMm"]), ty(blk["yMm"] + blk["heightMm"] - 6.0)
+                rw, rh = blk["widthMm"] * PT_PER_MM, max(8.0, blk["heightMm"] - 8.0) * PT_PER_MM
+                st.append(
+                    f"{surface[0]:.3f} {surface[1]:.3f} {surface[2]:.3f} rg {rx:.2f} {ry:.2f} {rw:.2f} {rh:.2f} re f"
+                )
+                st.append(
+                    f"BT /F1 9.0 Tf {ink[0]:.3f} {ink[1]:.3f} {ink[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']):.2f} {ty(blk['yMm']+blk['heightMm']-1.5):.2f} Tm ({esc(blk['caption'])}) Tj ET"
+                )
+            elif k == "callout":
+                rx, ry = tx(blk["xMm"]), ty(blk["yMm"] + blk["heightMm"])
+                st.append(
+                    f"{surface[0]:.3f} {surface[1]:.3f} {surface[2]:.3f} rg {rx:.2f} {ry:.2f} {blk['widthMm']*PT_PER_MM:.2f} {blk['heightMm']*PT_PER_MM:.2f} re f"
+                )
+                st.append(
+                    f"BT /F1 {body_pt:.2f} Tf {ink[0]:.3f} {ink[1]:.3f} {ink[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']+2):.2f} {ty(blk['yMm']+5):.2f} Tm ({esc(blk['body'])}) Tj ET"
+                )
+            elif k == "table":
+                for ci, h in enumerate(blk["headers"]):
+                    st.append(
+                        f"BT /F2 {body_pt:.2f} Tf {ink[0]:.3f} {ink[1]:.3f} {ink[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']+ci*25):.2f} {ty(blk['yMm']+4):.2f} Tm ({esc(h)}) Tj ET"
+                    )
+            elif k == "note":
+                st.append(
+                    f"BT /F1 8.5 Tf {muted[0]:.3f} {muted[1]:.3f} {muted[2]:.3f} rg 1 0 0 1 {tx(blk['xMm']):.2f} {ty(blk['yMm']+3):.2f} Tm ({esc(blk['text'])}) Tj ET"
+                )
+    stream_txt = "\n".join(st) + "\n"
+    pid, cid = nid, nid + 1
+    nid += 2
+    page_ids.append(pid)
+    boxes = f"/MediaBox [0 0 {mw:.2f} {mh:.2f}] /TrimBox [{bleed_pt:.2f} {bleed_pt:.2f} {bleed_pt+tw:.2f} {bleed_pt+th:.2f}]"
+    objs.append(
+        (
+            pid,
+            f"<< /Type /Page /Parent 2 0 R {boxes} /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents {cid} 0 R >>",
+        )
+    )
+    objs.append((cid, f"<< /Length {len(stream_txt)} >>\nstream\n{stream_txt}endstream"))
+
+objs.append(
+    (
+        2,
+        f"<< /Type /Pages /Kids [{' '.join(f'{i} 0 R' for i in page_ids)}] /Count {len(page_ids)} >>",
+    )
+)
+objs.sort(key=lambda x: x[0])
+pdf = "%PDF-1.4\n"
+offs = [0]
+for oid, body in objs:
+    offs.append(len(pdf))
+    pdf += f"{oid} 0 obj\n{body}\nendobj\n"
+xref = len(pdf)
+pdf += f"xref\n0 {len(objs)+1}\n0000000000 65535 f \n"
+for o in offs[1:]:
+    pdf += f"{o:010d} 00000 n \n"
+pdf += f"trailer\n<< /Size {len(objs)+1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n{xref}\n%%EOF\n"
+os.makedirs(out_dir, exist_ok=True)
+with open(os.path.join(out_dir, "out.pdf"), "wb") as f:
+    f.write(pdf.encode("latin-1"))
+with open(os.path.join(out_dir, "result.json"), "w", encoding="utf-8") as f:
+    json.dump({"pdfPath": "out.pdf", "pdfMediaType": "application/pdf", "marks": marks}, f)

@@ -1,0 +1,45 @@
+{
+  "contract": 1,
+  "order": "0194e220-0000-7000-8000-000000000301",
+  "kind": "print.document",
+  "zone": "private",
+  "language": "en-GB",
+  "entries": {
+    "brand": "northline",
+    "look": "house-light",
+    "page": "house-a4",
+    "tone": "clear"
+  },
+  "brief": {
+    "title": "Pump strainer maintenance brief",
+    "summary": "Printable brief contracting a prose passage from cgst with house layout and tone.",
+    "documentKind": "brief",
+    "author": "Operations Desk",
+    "date": "2026-12-28",
+    "reference": "LINE-P-01",
+    "sections": [
+      {
+        "id": "strainer-ops",
+        "title": "Strainer housing checks",
+        "textPart": {
+          "role": "prose-intake",
+          "brief": {
+            "topic": "Isolate and inspect a pump station intake strainer before reassembly",
+            "format": "prose",
+            "purpose": "operator handbook",
+            "targetWords": 55,
+            "minWords": 30,
+            "maxWords": 100
+          }
+        }
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": ["001"],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:20:00.000Z[UTC]"
+}

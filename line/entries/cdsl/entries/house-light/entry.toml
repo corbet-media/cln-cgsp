@@ -1,0 +1,27 @@
+contract = 1
+about = "House light look for cgs-line verification."
+state = "draft"
+
+[fields]
+brand = "northline"
+polarity = "light"
+ground = "#FFFFFF"
+surface = "#F8FAFC"
+surface-alt = "#F1F5F9"
+ink = "#0F172A"
+ink-muted = "#475569"
+accent = "#1D4ED8"
+accent-ink = "#FFFFFF"
+border = "#64748B"
+palette = ["#1E3A8A", "#0EA5E9"]
+info = "#0369A1"
+success = "#0F766E"
+warning = "#B45309"
+danger = "#991B1B"
+contrast-min = 4.5
+display-face = ["Noto Sans"]
+body-face = ["Noto Sans"]
+mono-face = ["Noto Sans Mono"]
+type-base = 14
+weight-display = 700
+weight-body = 400

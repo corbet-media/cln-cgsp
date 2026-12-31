@@ -1,0 +1,31 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000208",
+  "kind": "print.document",
+  "brief": {
+    "title": "Civic Recycling Drop-Off Leaflet",
+    "summary": "Three-section printed community information leaflet.",
+    "documentKind": "brief",
+    "author": "Civic Services",
+    "date": "2026-12-28",
+    "copyright": "Public Domain Notice",
+    "sections": [
+      {
+        "id": "hours",
+        "title": "Opening hours",
+        "paragraphs": [
+          "Drop-off bays are open Monday through Saturday from 07:30 until 18:00."
+        ]
+      },
+      {
+        "id": "sorting",
+        "title": "Material sorting",
+        "paragraphs": [
+          "Rinse glass containers and flatten corrugated cardboard before placing them in the marked yard bins."
+        ]
+      }
+    ],
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:07:00.000Z[UTC]"
+}

@@ -1,0 +1,29 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000204",
+  "kind": "print.document",
+  "words": "page-of-total",
+  "brief": {
+    "title": "Annual Tariff Adjustment Confirmation",
+    "summary": "Formal customer confirmation letter with page-of-total numbering.",
+    "documentKind": "letter",
+    "author": "Billing Office",
+    "date": "2026-12-28",
+    "reference": "TAR-2027-01",
+    "recipient": "North Industrial Park Cooperative",
+    "contact": "Grid Billing Desk, Basel",
+    "sections": [
+      {
+        "id": "tariff-notice",
+        "title": "Effective tariff schedule",
+        "pageType": "first-page",
+        "paragraphs": [
+          "Your metered commercial rate for the upcoming calendar year remains unchanged for off-peak hours and adjusts by 1.4 percent during peak winter blocks.",
+          "All quarterly advance invoices will reflect the updated standing charge starting in January."
+        ]
+      }
+    ],
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:03:00.000Z[UTC]"
+}

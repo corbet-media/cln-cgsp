@@ -1,0 +1,110 @@
+{
+  "contract": 1,
+  "order": "0194e220-0000-7000-8000-000000000305",
+  "kind": "print.document",
+  "zone": "private",
+  "language": "en-GB",
+  "entries": {
+    "brand": "northline",
+    "look": "house-light",
+    "page": "house-a4",
+    "graphic": "house-chart",
+    "image": "editorial",
+    "tone": "clear"
+  },
+  "brief": {
+    "title": "Valve station field guide",
+    "summary": "Combined print edition contracting prose, photo, chart, and flow diagram parts together.",
+    "documentKind": "manual",
+    "author": "Operations Desk",
+    "date": "2026-12-28",
+    "reference": "LINE-P-ALL",
+    "sections": [
+      {
+        "id": "calibration-steps",
+        "title": "Valve calibration steps",
+        "textPart": {
+          "role": "calibration-prose",
+          "brief": {
+            "topic": "Calibrate a stainless needle valve and verify zero seat seepage",
+            "format": "prose",
+            "purpose": "field guide",
+            "targetWords": 45,
+            "minWords": 25,
+            "maxWords": 90
+          }
+        },
+        "figures": [
+          {
+            "id": "fig-valve-photo",
+            "caption": "Needle valve assembly in service cabinet.",
+            "alt": "Needle valve assembly inside metal cabinet",
+            "imagePart": {
+              "role": "valve-photo",
+              "brief": {
+                "title": "Needle valve cabinet view",
+                "picture": "Stainless steel needle valve mounted on a steel manifold inside an open cabinet",
+                "aspect": "4:3",
+                "minWidth": 64,
+                "alt": {
+                  "en-GB": "Stainless steel needle valve on a manifold inside an open cabinet"
+                },
+                "people": []
+              }
+            }
+          },
+          {
+            "id": "fig-pressure-chart",
+            "caption": "Bypass pressure stabilization curve.",
+            "graphicPart": {
+              "role": "pressure-chart",
+              "kind": "graphic.chart",
+              "brief": {
+                "chart": "line",
+                "title": "Pressure settled within three steps",
+                "takeaway": "Seat leakage stopped below 0.2 bar",
+                "series": [
+                  {
+                    "name": "Leakage",
+                    "highlight": true,
+                    "points": [
+                      { "x": "Step 1", "y": 1.2 },
+                      { "x": "Step 2", "y": 0.4 },
+                      { "x": "Step 3", "y": 0.1 }
+                    ]
+                  }
+                ],
+                "yLabel": "bar"
+              }
+            }
+          },
+          {
+            "id": "fig-manifold-diagram",
+            "caption": "Manifold isolation sequence.",
+            "graphicPart": {
+              "role": "manifold-diagram",
+              "kind": "graphic.diagram",
+              "brief": {
+                "title": "Bypass isolation flow",
+                "nodes": [
+                  { "id": "main", "label": "Main Line" },
+                  { "id": "bypass", "label": "Bypass", "highlight": true }
+                ],
+                "edges": [
+                  { "from": "main", "to": "bypass" }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "rights": {
+      "holder": "House",
+      "license": "CC-BY-4.0",
+      "territories": ["001"],
+      "audience": "general"
+    }
+  },
+  "requestedAt": "2026-12-28T22:24:00.000Z[UTC]"
+}

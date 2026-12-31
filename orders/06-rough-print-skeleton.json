@@ -1,0 +1,23 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000206",
+  "kind": "print.document",
+  "rough": true,
+  "brief": {
+    "title": "Quarterly Fleet Audit Printout (Rough)",
+    "summary": "Rough whole version checking trim box, margins, and section marks before final prose.",
+    "documentKind": "report",
+    "sections": [
+      {
+        "id": "rough-exec",
+        "title": "Executive summary"
+      },
+      {
+        "id": "rough-findings",
+        "title": "Audit findings"
+      }
+    ],
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:05:00.000Z[UTC]"
+}

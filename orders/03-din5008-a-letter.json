@@ -1,0 +1,28 @@
+{
+  "contract": 1,
+  "order": "0194e210-0000-7000-8000-000000000203",
+  "kind": "print.document",
+  "brief": {
+    "title": "Notice of Scheduled Meter Replacement",
+    "summary": "Formal business correspondence on A4 letter stock.",
+    "documentKind": "letter",
+    "author": "Municipal Water Works",
+    "date": "2026-12-28",
+    "reference": "MWW-2026-884",
+    "recipient": "Facility Management, Bahnhofstrasse 12, 8001 Zurich",
+    "contact": "Municipal Water Works, Service Desk, Zurich",
+    "sections": [
+      {
+        "id": "letter-body",
+        "title": "Scheduled interruption window",
+        "pageType": "first-page",
+        "paragraphs": [
+          "Our technical crew will replace the ultrasonic main flow meter on Tuesday morning between 08:30 and 10:00.",
+          "Please close downstream process valves five minutes prior to the scheduled window and reopen slowly once line pressure stabilizes."
+        ]
+      }
+    ],
+    "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
+  },
+  "requestedAt": "2026-12-28T22:02:00.000Z[UTC]"
+}
