@@ -8,6 +8,7 @@ use cgs_colour::{CvdKind, Rgba, contrast, oklab_distance};
 use crate::pdf::{self, ParsedPdf};
 use crate::plan::{PDF_MEDIA_TYPE, PT_PER_MM, PrintPlan};
 use crate::style::ResolvedPrintStyle;
+use cgs::noun::cdsq_answer as ans;
 
 pub const CHECKS: [(&str, ReasonCode); 12] = [
     ("p.format", ReasonCode::Format),
@@ -23,14 +24,6 @@ pub const CHECKS: [(&str, ReasonCode); 12] = [
     ("p.tone.heading_case", ReasonCode::Type),
     ("p.marks", ReasonCode::Mark),
 ];
-
-fn ans(category: &str, field: &str, measure: &str) -> CdsqAnswer {
-    CdsqAnswer {
-        category: category.to_owned(),
-        field: field.to_owned(),
-        measure: Some(measure.to_owned()),
-    }
-}
 
 pub fn cdsq_answers(id: &str) -> Vec<CdsqAnswer> {
     match id {
@@ -100,14 +93,7 @@ pub fn cdsq_answers(id: &str) -> Vec<CdsqAnswer> {
 }
 
 pub fn declared() -> Vec<CheckDecl> {
-    CHECKS
-        .iter()
-        .map(|&(id, code)| CheckDecl {
-            id: id.to_owned(),
-            code,
-            answers: cdsq_answers(id),
-        })
-        .collect()
+    cgs::noun::declared_checks(&CHECKS, cdsq_answers)
 }
 
 struct PCheck(&'static str, ReasonCode);
@@ -276,7 +262,7 @@ fn check_dimensions(made: &Made, style: &ResolvedPrintStyle) -> Finding {
             }
         }
     }
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn check_safe_area(made: &Made, style: &ResolvedPrintStyle) -> Finding {
@@ -679,7 +665,7 @@ fn check_safe_area(made: &Made, style: &ResolvedPrintStyle) -> Finding {
         }
     }
 
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn check_layout(made: &Made, style: &ResolvedPrintStyle) -> Finding {
@@ -1256,7 +1242,7 @@ fn check_layout(made: &Made, style: &ResolvedPrintStyle) -> Finding {
         }
     }
 
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn check_typography(made: &Made, style: &ResolvedPrintStyle) -> Finding {
@@ -1723,7 +1709,7 @@ fn check_typography(made: &Made, style: &ResolvedPrintStyle) -> Finding {
         }
     }
 
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn font_stack_matches(base_font: &str, stack: &[String]) -> bool {
@@ -2012,7 +1998,7 @@ fn check_contrast(made: &Made, style: &ResolvedPrintStyle) -> Finding {
         }
     }
 
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn check_palette(made: &Made, style: &ResolvedPrintStyle) -> Finding {
@@ -2235,7 +2221,7 @@ fn check_palette(made: &Made, style: &ResolvedPrintStyle) -> Finding {
         }
     }
 
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn check_brand_text(made: &Made, style: &ResolvedPrintStyle) -> Finding {
@@ -2289,7 +2275,7 @@ fn check_brand_text(made: &Made, style: &ResolvedPrintStyle) -> Finding {
             "print brand.short-name in running furniture when set",
         ));
     }
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn check_tone_field(
@@ -2516,7 +2502,7 @@ fn check_marks(made: &Made, make: &Make<'_>) -> Finding {
         }
     }
 
-    faults_to_finding(faults)
+    Finding::from_faults(faults)
 }
 
 fn rgb01_to_rgba(rgb: [f64; 3]) -> Rgba {
@@ -2526,12 +2512,4 @@ fn rgb01_to_rgba(rgb: [f64; 3]) -> Rgba {
         (rgb[2].clamp(0.0, 1.0) * 255.0).round() as u8,
         255,
     )
-}
-
-fn faults_to_finding(faults: Vec<Fault>) -> Finding {
-    if faults.is_empty() {
-        Finding::Pass
-    } else {
-        Finding::Faults(faults)
-    }
 }

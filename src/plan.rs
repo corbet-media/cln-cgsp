@@ -9,7 +9,7 @@ use cgs::noun::{Mark, MarkKind, MarkPosition};
 use cgs::parts::{PartOrder, PartWork};
 use cgs::{Refusal, Result};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 
 use crate::brief::{BriefRights, DocumentKind, FigureSpec, FloatWidth, PrintBrief, TableSpec};
 use crate::style::{self, PT_PER_CSS_PX, ResolvedPrintStyle};
@@ -623,20 +623,6 @@ fn stage_fonts(inputs: &BTreeMap<String, Vec<InputBlob>>, work_dir: &Path) -> Re
     Ok(())
 }
 
-fn ensure_rights(brief_map: &mut Map<String, Value>, rights: &BriefRights) {
-    if !brief_map.contains_key("rights") {
-        brief_map.insert(
-            "rights".to_owned(),
-            json!({
-                "holder": rights.holder,
-                "license": rights.license,
-                "territories": rights.territories,
-                "audience": rights.audience,
-            }),
-        );
-    }
-}
-
 struct PartSpecRef<'a> {
     role: &'a str,
     kind: &'a str,
@@ -655,7 +641,7 @@ fn build_part_order(
     rights: &BriefRights,
 ) -> Result<PartOrder> {
     let mut brief_map = spec.brief;
-    ensure_rights(&mut brief_map, rights);
+    rights.hand_down(&mut brief_map);
     let mut po = PartOrder::new(spec.role, spec.kind).with_brief(brief_map);
     for &cat in spec.forward_cats {
         if !spec.entries.contains_key(cat)
