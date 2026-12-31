@@ -8,7 +8,7 @@ Handed to a fresh blind critic only (`cgs` `docs/LAYOUT.md`). Every entry report
 - **what to do**: Extend full-bleed shapes beyond `/TrimBox` by `bleed` mm, keep all body prose inside the printable area, and mirror `margin-inner + binding-offset` across verso and recto pages when `sides = "facing"`.
 
 ## 2. Broken measure and column crush
-- **what goes wrong**: Multi-column layouts squeeze lines below `measure[0]` characters or single-column wide pages stretch past `measure[1]` (> 75–90 chars), making lines hard to track (`cdsp/guide.md`).
+- **what goes wrong**: Multi-column layouts squeeze lines below `measure[0]` characters or single-column wide pages stretch past `measure[1]` (> 75–90 chars), making lines hard to track (`cdsp/guide.md`; after `lexicommons` by Imaginative Prompting, AGPL-3.0, https://github.com/Imaginative-Prompting/lexicommons).
 - **how to spot it**: Count characters (including spaces) across full body lines on representative pages and inspect `column-gap` and `margin-column` separation.
 - **what to do**: Tune `columns`, `column-gap`, `margin-column-width`, or `type-base` so median line length sits inside `[measure[0], measure[1]]`.
 
