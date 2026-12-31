@@ -1,5 +1,6 @@
 //! Output-measured quality checks for `cgsp` and offered `cdsq` entry checks.
 
+use cgs::faces::Fonts;
 use cgs::kit::{Check, Fault, Finding, Made, MadeOutput, Make};
 use cgs::noun::{CdsqAnswer, CheckDecl, MarkKind, MarkPosition};
 use cgs::reason::ReasonCode;
@@ -134,12 +135,17 @@ fn parsed_plan(made: &Made) -> Option<PrintPlan> {
 }
 
 fn run_check(id: &str, made: &Made, make: &Make<'_>) -> Finding {
-    let style = ResolvedPrintStyle::resolve_for_order(
+    let mut style = ResolvedPrintStyle::resolve_for_order(
         make.entries,
         make.person_words,
         make.order.language.as_deref(),
         make.design.usual(),
     );
+    // The page is held against the families that were taken, as it was made with them. Where there
+    // is none the assembly has refused the order already.
+    if let Ok(fonts) = Fonts::new(make.design, make.inputs) {
+        let _ = style.take_faces(&fonts);
+    }
     match id {
         "p.format" => check_format(made),
         "p.dimensions" => check_dimensions(made, &style),
@@ -2240,8 +2246,17 @@ fn check_brand_text(made: &Made, style: &ResolvedPrintStyle) -> Finding {
         }
     }
     let mut faults = Vec::new();
+    // Where the logo stands in the name's place, the name is the picture's alternative text.
+    let as_logo = |name: &str| {
+        parsed_plan(made).is_some_and(|plan| {
+            plan.pages.iter().flat_map(|page| &page.blocks).any(|block| {
+                matches!(block, crate::plan::PlannedBlock::Title { logo: Some(logo), .. } if logo.alt == name)
+            })
+        })
+    };
     if let Some(dn) = &style.brand.display_name
         && !all_text.contains(dn)
+        && !as_logo(dn)
     {
         faults.push(Fault::new(
             format!("brand display-name {dn:?} missing from rendered PDF text"),

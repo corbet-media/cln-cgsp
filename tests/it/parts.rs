@@ -2,7 +2,6 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use cgs::Code;
-use cgs::door::FileDoor;
 use cgs::kit::{Check, Generator, Made, MadeOutput, Make};
 use cgs::noun::{
     By, Declaration, Determinism, KindDecl, Mark, MarkDecl, MarkKind, MarkPosition, Order, OrderId,
@@ -247,7 +246,7 @@ fn build_parts_host_with<G: Generator + Send + Sync + 'static>(
 
 #[test]
 fn contracts_all_four_needs_and_supports_rough_and_single_part_revision() {
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let world = World::new("parts");
     let parts: LocalParts = build_parts_host_with::<StandInPartGen>(&world.root, false, None);
     let print = Print::new();
@@ -536,7 +535,7 @@ fn contracts_all_four_needs_and_supports_rough_and_single_part_revision() {
 fn rough_part_exchange_optional_missing_and_inputs() {
     use cgs::noun::Input;
 
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let world = World::new("parts-extra");
     let parts: LocalParts = build_parts_host_with::<StandInPartGen>(&world.root, false, None);
     let print = Print::new();
@@ -1275,7 +1274,7 @@ fn rough_part_exchange_optional_missing_and_inputs() {
 
 #[test]
 fn graphic_markup_forwards_input_picture_and_validates_missing_input() {
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let world = World::new("parts-markup-fwd");
 
     #[derive(Clone, Copy)]
@@ -1581,7 +1580,7 @@ fn self_chained_input_part_and_two_batch_share_overflow_refuse_before_paid_parts
         }
     }
 
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let world = World::new("parts-wave-share-guard");
     let paid_calls = Arc::new(AtomicUsize::new(0));
     let shared_g_store = world.root.join("st-g-guard");

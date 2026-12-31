@@ -214,7 +214,7 @@ fn bundle_with_entries(
     }
     let path = temp_dir(label).join("bundle.json");
     std::fs::write(&path, serde_json::to_vec(&bundle).unwrap()).unwrap();
-    FileDoor::new(path)
+    crate::common::file_door(path)
 }
 
 fn typst_tools() -> CliTools {
@@ -384,7 +384,7 @@ if sys.argv[1] == "declaration":
             "--store",
             store.to_str().unwrap(),
             "--door",
-            "tests/it/fixtures/door.json",
+            crate::common::saved_door().to_str().unwrap(),
             "--routes",
             routes_path.to_str().unwrap(),
         ])
@@ -416,7 +416,7 @@ fn typst_renders_all_orders_to_verified_store_works() {
         .filter(|p| p.extension().is_some_and(|ext| ext == "json"))
         .collect();
     files.sort();
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let tools = typst_tools();
 
     let mut seen_doc_kinds = BTreeSet::new();
@@ -480,7 +480,7 @@ fn typst_renders_all_orders_to_verified_store_works() {
 
 #[test]
 fn typst_determinism_identical_bytes_across_tz_epoch_and_readonly_concurrent_plan() {
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let ord: Order =
         serde_json::from_slice(&std::fs::read("orders/02-a5-book-chapter-facing.json").unwrap())
             .unwrap();
@@ -501,12 +501,12 @@ fn typst_determinism_identical_bytes_across_tz_epoch_and_readonly_concurrent_pla
     let shared = temp_dir("det-ro");
     let fonts_dir = shared.join("fonts");
     std::fs::create_dir_all(&fonts_dir).unwrap();
-    for (dst, src) in [
-        ("NotoSans-Regular.ttf", "fonts/NotoSans-Regular.ttf"),
-        ("NotoSans-Bold.ttf", "fonts/NotoSans-Bold.ttf"),
-        ("NotoSansMono-Regular.ttf", "fonts/NotoSansMono-Regular.ttf"),
+    for (name, bytes) in [
+        ("NotoSans-Regular.ttf", cgs_testfonts::SANS_REGULAR),
+        ("NotoSans-Bold.ttf", cgs_testfonts::SANS_BOLD),
+        ("NotoSansMono-Regular.ttf", cgs_testfonts::MONO_REGULAR),
     ] {
-        std::fs::write(fonts_dir.join(dst), std::fs::read(src).unwrap()).unwrap();
+        std::fs::write(fonts_dir.join(name), bytes).unwrap();
     }
     let plan_path = shared.join("plan.json");
     std::fs::write(&plan_path, serde_json::to_vec(&plan).unwrap()).unwrap();
@@ -615,12 +615,14 @@ fn typst_missing_font_refuses_before_paid_parts_and_input_only_font_loads() {
         }
     }
 
-    let mut missing_map = BTreeMap::new();
-    missing_map.insert(
-        "look",
-        vec![("body-face", json!(["NonExistentProprietaryFont"]))],
-    );
-    let door_missing = bundle_with_entries(missing_map, "font-missing-door");
+    // A design that lists no font at all. (A single family without a file is not this case: the
+    // usual one is taken and told, see below.)
+    let mut fontless: Value =
+        serde_json::from_slice(&std::fs::read("tests/it/fixtures/door.json").unwrap()).unwrap();
+    fontless["fonts"] = json!([]);
+    let fontless_path = temp_dir("font-missing-door").join("bundle.json");
+    std::fs::write(&fontless_path, serde_json::to_vec(&fontless).unwrap()).unwrap();
+    let door_missing = crate::common::file_door(fontless_path);
     let ord = make_order(
         "print.document",
         json!({
@@ -679,11 +681,32 @@ fn typst_missing_font_refuses_before_paid_parts_and_input_only_font_loads() {
     bad_env.tools = Some(&tools_bad);
     let err = cgs::kit::run(&Print::new(), &ord, &bad_env)
         .expect_err("missing font must refuse before paid parts");
-    assert_eq!(err.code, Code::Invalid, "{err}");
+    assert_eq!(err.code, Code::Unavailable, "{err}");
     assert_eq!(paid_calls.load(std::sync::atomic::Ordering::SeqCst), 0);
 
+    // A family that nobody holds is passed over, and said.
+    let mut missing_map = BTreeMap::new();
+    missing_map.insert(
+        "look",
+        vec![("body-face", json!(["NonExistentProprietaryFont"]))],
+    );
+    let door_passed = bundle_with_entries(missing_map, "font-passed-door");
+    let ord_passed = make_order("print.document", crate::common::base_brief());
+    let world_passed = World::new("font-passed");
+    let tools_passed = typst_tools();
+    let mut passed_env = world_passed.env(&ord_passed, &door_passed);
+    passed_env.tools = Some(&tools_passed);
+    let made = cgs::kit::run(&Print::new(), &ord_passed, &passed_env).unwrap();
+    assert_eq!(made.state, OrderState::Made, "{:?}", made.reasons);
+    let told: Vec<&str> = made.adjustments.iter().map(|a| a.reason.as_str()).collect();
+    assert!(
+        told.contains(&"NonExistentProprietaryFont has no file here; Noto Sans was taken"),
+        "{told:?}"
+    );
+
     // Reject font/woff2 inputs cleanly.
-    let base_door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let base_door =
+        crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let mut ord_woff = make_order(
         "print.document",
         json!({
@@ -708,8 +731,8 @@ fn typst_missing_font_refuses_before_paid_parts_and_input_only_font_loads() {
         .expect_err("font/woff2 must be refused cleanly");
     assert_eq!(woff_err.code, Code::Invalid, "{woff_err}");
 
-    // Isolate cgsp-typst with a fonts/ directory containing ONLY NotoSerif (no Noto Sans!):
-    // requesting "Noto Sans" refuses, whereas requesting "Noto Serif" succeeds and embeds NotoSerif.
+    // Isolate cgsp-typst with a fonts/ directory containing ONLY Noto Sans Mono (no Noto Sans!):
+    // requesting "Noto Sans" refuses, whereas requesting "Noto Sans Mono" succeeds and embeds only that.
     let insp = InspectTools {
         inner: typst_tools(),
         last: std::sync::Arc::new(std::sync::Mutex::new(None)),
@@ -721,7 +744,7 @@ fn typst_missing_font_refuses_before_paid_parts_and_input_only_font_loads() {
             "documentKind": "brief",
             "title": "Input Font Only",
             "summary": "Verify strict plan fonts folder isolation.",
-            "sections": [{ "id": "s1", "title": "Only Serif", "paragraphs": ["Rendered strictly from fonts folder."] }],
+            "sections": [{ "id": "s1", "title": "Only Mono", "paragraphs": ["Rendered strictly from fonts folder."] }],
             "rights": { "holder": "House", "license": "CC-BY-4.0", "territories": ["001"], "audience": "general" }
         }),
     );
@@ -731,27 +754,27 @@ fn typst_missing_font_refuses_before_paid_parts_and_input_only_font_loads() {
     cgs::kit::run(&Print::new(), &ord_simple, &w_iso_env).unwrap();
     let (base_plan, _) = last_cap.lock().unwrap().clone().unwrap();
 
-    let serif_only_dir = temp_dir("serif-only-plan");
-    let serif_fonts = serif_only_dir.join("fonts");
-    std::fs::create_dir_all(&serif_fonts).unwrap();
+    let mono_only_dir = temp_dir("mono-only-plan");
+    let mono_fonts = mono_only_dir.join("fonts");
+    std::fs::create_dir_all(&mono_fonts).unwrap();
     std::fs::write(
-        serif_fonts.join("NotoSerif-Regular.ttf"),
-        std::fs::read("fonts/NotoSerif-Regular.ttf").unwrap(),
+        mono_fonts.join("NotoSansMono-Regular.ttf"),
+        cgs_testfonts::MONO_REGULAR,
     )
     .unwrap();
-    let mut serif_plan = base_plan.clone();
-    serif_plan.inputs.clear();
-    serif_plan.design["look"]["displayFace"] = json!(["Noto Serif"]);
-    serif_plan.design["look"]["bodyFace"] = json!(["Noto Serif"]);
-    serif_plan.design["look"]["monoFace"] = json!(["Noto Serif"]);
-    let serif_plan_path = serif_only_dir.join("plan.json");
-    std::fs::write(&serif_plan_path, serde_json::to_vec(&serif_plan).unwrap()).unwrap();
-    let out_ok = temp_dir("serif-only-out");
+    let mut mono_plan = base_plan.clone();
+    mono_plan.inputs.clear();
+    mono_plan.design["look"]["displayFace"] = json!(["Noto Sans Mono"]);
+    mono_plan.design["look"]["bodyFace"] = json!(["Noto Sans Mono"]);
+    mono_plan.design["look"]["monoFace"] = json!(["Noto Sans Mono"]);
+    let mono_plan_path = mono_only_dir.join("plan.json");
+    std::fs::write(&mono_plan_path, serde_json::to_vec(&mono_plan).unwrap()).unwrap();
+    let out_ok = temp_dir("mono-only-out");
     let ok_res = Command::new(env!("CARGO_BIN_EXE_cgsp-typst"))
         .args([
             "build",
             "--plan",
-            serif_plan_path.to_str().unwrap(),
+            mono_plan_path.to_str().unwrap(),
             "--out",
             out_ok.to_str().unwrap(),
         ])
@@ -762,26 +785,26 @@ fn typst_missing_font_refuses_before_paid_parts_and_input_only_font_loads() {
         "{}",
         String::from_utf8_lossy(&ok_res.stderr)
     );
-    let parsed_serif = parse_pdf(&std::fs::read(out_ok.join("output.pdf")).unwrap()).unwrap();
-    assert!(parsed_serif.fonts_embedded);
+    let parsed_mono = parse_pdf(&std::fs::read(out_ok.join("output.pdf")).unwrap()).unwrap();
+    assert!(parsed_mono.fonts_embedded);
     assert!(
-        parsed_serif.pages[0]
+        parsed_mono.pages[0]
             .fonts
             .values()
-            .all(|bf| bf.contains("NotoSerif")),
-        "expected exclusively NotoSerif font, got {:?}",
-        parsed_serif.pages[0].fonts
+            .all(|bf| bf.contains("NotoSansMono")),
+        "expected exclusively the mono font, got {:?}",
+        parsed_mono.pages[0].fonts
     );
 
-    let mut sans_in_serif_dir = base_plan;
-    sans_in_serif_dir.inputs.clear();
-    let sans_plan_path = serif_only_dir.join("plan-missing-sans.json");
+    let mut sans_in_mono_dir = base_plan;
+    sans_in_mono_dir.inputs.clear();
+    let sans_plan_path = mono_only_dir.join("plan-missing-sans.json");
     std::fs::write(
         &sans_plan_path,
-        serde_json::to_vec(&sans_in_serif_dir).unwrap(),
+        serde_json::to_vec(&sans_in_mono_dir).unwrap(),
     )
     .unwrap();
-    let out_fail = temp_dir("serif-missing-sans-out");
+    let out_fail = temp_dir("mono-missing-sans-out");
     let fail_res = Command::new(env!("CARGO_BIN_EXE_cgsp-typst"))
         .args([
             "build",
@@ -794,13 +817,12 @@ fn typst_missing_font_refuses_before_paid_parts_and_input_only_font_loads() {
         .unwrap();
     assert!(
         !fail_res.status.success(),
-        "requesting Noto Sans when only NotoSerif is in fonts/ must error"
+        "requesting Noto Sans when only the mono font is in fonts/ must error"
     );
 
     // End-to-end cgs::kit::run with a custom non-bundled font family ("Test Font") supplied solely
     // as a `font/ttf` input; stage_fonts stages it and Typst embeds TestFont in the output PDF.
-    let raw_ttf = std::fs::read("fonts/NotoSans-Regular.ttf").unwrap();
-    let mut custom_ttf = raw_ttf;
+    let mut custom_ttf = cgs_testfonts::SANS_REGULAR.to_vec();
     let replace_bytes = |buf: &mut Vec<u8>, from: &[u8], to: &[u8]| {
         assert_eq!(from.len(), to.len());
         let mut idx = 0;
@@ -1231,7 +1253,7 @@ fn typst_plan_fields_tags_lang_alt_labels_bookmarks_bleed_and_assets_verified() 
 
 #[test]
 fn typst_refuses_invalid_plan_fields_symlinks_and_covers_remaining_modes() {
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
 
     // 1. Continuous single-page output + BCP 47 3-subtag (`zh-Hans-CN` -> `zh-CN`) + sidenotes + justify + facing.
     let mut cats = BTreeMap::new();
@@ -1361,11 +1383,11 @@ fn typst_refuses_invalid_plan_fields_symlinks_and_covers_remaining_modes() {
             let fonts_dir = dir.join("fonts");
             std::fs::create_dir_all(&fonts_dir).unwrap();
             for (dst, src) in [
-                ("NotoSans-Regular.ttf", "fonts/NotoSans-Regular.ttf"),
-                ("NotoSans-Bold.ttf", "fonts/NotoSans-Bold.ttf"),
-                ("NotoSansMono-Regular.ttf", "fonts/NotoSansMono-Regular.ttf"),
+                ("NotoSans-Regular.ttf", cgs_testfonts::SANS_REGULAR),
+                ("NotoSans-Bold.ttf", cgs_testfonts::SANS_BOLD),
+                ("NotoSansMono-Regular.ttf", cgs_testfonts::MONO_REGULAR),
             ] {
-                std::fs::write(fonts_dir.join(dst), std::fs::read(src).unwrap()).unwrap();
+                std::fs::write(fonts_dir.join(dst), src).unwrap();
             }
             setup_fs(&dir);
             let mut p = valid_plan.clone();
@@ -1463,11 +1485,11 @@ fn typst_refuses_invalid_plan_fields_symlinks_and_covers_remaining_modes() {
         let fonts_dir = rel_dir.join("fonts");
         std::fs::create_dir_all(&fonts_dir).unwrap();
         for (dst, src) in [
-            ("NotoSans-Regular.ttf", "fonts/NotoSans-Regular.ttf"),
-            ("NotoSans-Bold.ttf", "fonts/NotoSans-Bold.ttf"),
-            ("NotoSansMono-Regular.ttf", "fonts/NotoSansMono-Regular.ttf"),
+            ("NotoSans-Regular.ttf", cgs_testfonts::SANS_REGULAR),
+            ("NotoSans-Bold.ttf", cgs_testfonts::SANS_BOLD),
+            ("NotoSansMono-Regular.ttf", cgs_testfonts::MONO_REGULAR),
         ] {
-            std::fs::write(fonts_dir.join(dst), std::fs::read(src).unwrap()).unwrap();
+            std::fs::write(fonts_dir.join(dst), src).unwrap();
         }
         let mut rp = valid_plan.clone();
         rp.inputs.clear();
@@ -1587,7 +1609,7 @@ fn typst_refuses_invalid_plan_fields_symlinks_and_covers_remaining_modes() {
         let err_font_sym = run_bad_plan_with_fs(
             "font-symlink",
             &|dir| {
-                let target = std::fs::canonicalize("fonts/NotoSerif-Regular.ttf").unwrap();
+                let target = std::fs::canonicalize("Cargo.toml").unwrap();
                 symlink(target, dir.join("fonts/sym.ttf")).unwrap();
             },
             &|_| {},
@@ -1730,6 +1752,9 @@ fn invented_second_tool_and_candidates_work_without_src_knowing_names() {
         fn corrects_itself(&self) -> bool {
             false
         }
+        fn takes_files(&self) -> bool {
+            Print::new().takes_files()
+        }
         fn uses(&self) -> cgs::Result<Option<cgs::descriptions::Uses>> {
             Print::new().uses()
         }
@@ -1794,7 +1819,7 @@ kinds = ["print.document"]
             )
         });
 
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let brief = crate::common::base_brief();
 
     // 1. Order explicitly naming the invented second tool `"mini-pdf"`
@@ -1841,4 +1866,99 @@ kinds = ["print.document"]
     assert_eq!(called.len(), 2, "{called:?}");
     assert!(called.contains(&"typst".to_owned()), "{called:?}");
     assert!(called.contains(&"mini-pdf".to_owned()), "{called:?}");
+}
+
+/// A wordmark three times as wide as high.
+const LOGO: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><rect width="300" height="100" fill="#1d4ed8"/></svg>"##;
+
+/// The first order drawn with a brand of these fields, with or without a logo of its own.
+fn print_for_brand(
+    label: &str,
+    brand: &[(&str, Value)],
+    logo: bool,
+) -> (cgs::kit::Outcome, PrintPlan, ParsedPdf) {
+    let answer = std::fs::read("tests/it/fixtures/door.json").unwrap();
+    let mut answer: Value = serde_json::from_slice(&answer).unwrap();
+    let fields: Vec<Value> = brand
+        .iter()
+        .map(|(id, value)| json!({ "id": id, "value": value, "level": "entry", "about": "" }))
+        .collect();
+    answer["entries"]["brand"] = json!({
+        "piece": "cdsb", "commit": "0000000", "asked": "house",
+        "digest": format!("sha256:{}", "0".repeat(64)),
+        "resolved": "house", "about": "A test brand.", "fields": fields
+    });
+    let saved = temp_dir(label).join("door.json");
+    let files: &[(&str, &str, &[u8])] = if logo {
+        &[("brand", "horizontal-light.svg", LOGO)]
+    } else {
+        &[]
+    };
+    cgs_testfonts::save(&saved, &answer, files).unwrap();
+    let ord: Order =
+        serde_json::from_slice(&std::fs::read("orders/01-a4-technical-brief.json").unwrap())
+            .unwrap();
+    let tools = InspectTools {
+        inner: typst_tools(),
+        last: CapturedRun::default(),
+    };
+    let world = World::new(label);
+    let door = FileDoor::new(saved);
+    let mut env = world.env(&ord, &door);
+    env.tools = Some(&tools);
+    let outcome = cgs::kit::run(&Print::new(), &ord, &env).unwrap();
+    assert_eq!(outcome.state, OrderState::Made, "{:?}", outcome.reasons);
+    let (plan, pdf) = tools.last.lock().unwrap().clone().unwrap();
+    (outcome, plan, parse_pdf(&pdf).unwrap())
+}
+
+fn title_block(plan: &PrintPlan) -> (Option<&str>, Option<(f64, f64)>) {
+    let mut blocks = plan.pages.iter().flat_map(|page| &page.blocks);
+    blocks
+        .find_map(|block| match block {
+            cgsp::plan::PlannedBlock::Title {
+                brand_name, logo, ..
+            } => Some((
+                brand_name.as_deref(),
+                logo.as_ref().map(|l| (l.width_mm, l.height_mm)),
+            )),
+            _ => None,
+        })
+        .unwrap()
+}
+
+#[test]
+fn a_brand_with_a_logo_shows_it_in_place_of_its_name() {
+    let brand = [("display-name", json!("House Press"))];
+    let (outcome, plan, pdf) = print_for_brand("logo-none", &brand, false);
+    assert_eq!(title_block(&plan), (Some("House Press"), None));
+    assert!(outcome.adjustments.iter().all(|a| a.category != "brand"));
+
+    let (outcome, plan, pdf_with) = print_for_brand("logo", &brand, true);
+    let (name, logo) = title_block(&plan);
+    let (width, height) = logo.unwrap();
+    assert_eq!(name, None);
+    assert!((width / height - 3.0).abs() < 1e-9, "{width} {height}");
+    assert!(outcome.adjustments.iter().all(|a| a.category != "brand"));
+    // The name is the picture's alternative text, and no longer a line of the page.
+    assert!(pdf_with.alt_texts.iter().any(|alt| alt == "House Press"));
+    assert!(!pdf.alt_texts.iter().any(|alt| alt == "House Press"));
+
+    // The brand's smallest height is held, until half the title block is too narrow for it.
+    let larger = [
+        ("display-name", json!("House Press")),
+        ("min-size-mm", json!(height + 3.0)),
+    ];
+    let (outcome, plan, _) = print_for_brand("logo-min", &larger, true);
+    assert!((title_block(&plan).1.unwrap().1 - height - 3.0).abs() < 1e-9);
+    assert!(outcome.adjustments.iter().all(|a| a.category != "brand"));
+    let huge = [("min-size-mm", json!(100.0))];
+    let (outcome, plan, _) = print_for_brand("logo-huge", &huge, true);
+    let block = plan.pages[0].body_width_mm;
+    assert!((title_block(&plan).1.unwrap().0 - block / 2.0).abs() < 1e-9);
+    let told = outcome
+        .adjustments
+        .iter()
+        .find(|a| a.field == "min-size-mm");
+    assert_eq!(told.unwrap().requested, "100 mm");
 }

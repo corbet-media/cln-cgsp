@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use cgs::descriptions::Uses;
+use cgs::faces::Fonts;
 use cgs::kit::{Check, Generator, Made, MadeOutput, Make};
 use cgs::noun::{
     By, Declaration, Determinism, KindDecl, Mark, MarkDecl, MarkKind, MarkPosition, Styles,
@@ -69,6 +70,11 @@ impl Generator for Print {
         false
     }
 
+    // The faces are drawn with the files the design brings.
+    fn takes_files(&self) -> bool {
+        true
+    }
+
     fn uses(&self) -> Result<Option<Uses>> {
         Uses::from_toml(USES_TOML).map(Some)
     }
@@ -107,6 +113,8 @@ impl Generator for Print {
             make.design.usual(),
         );
         style.colours.refuse_contradictions()?;
+        let fonts = Fonts::new(make.design, make.inputs)?;
+        let passed_over = style.take_faces(&fonts)?;
         for key in tool.spec().uses.less_far.keys() {
             if let Some((cat, field)) = key.split_once('.') {
                 if let Some(fields) = style.used_fields.get_mut(cat) {
@@ -126,7 +134,10 @@ impl Generator for Print {
         style.fit_furniture(&brief);
 
         let work = TempDir::new("work")?;
-        let compiled = plan::compile(make, &style, work.path())?;
+        let compiled = plan::compile(make, &style, &fonts, work.path())?;
+        if !compiled.has_logo {
+            style.forget_mark_rules();
+        }
         let built = tool.build(&compiled.print_plan, work.path())?;
         let result: ToolResult = built.parse_result()?;
         let pdf_bytes = built.read_file(&result.pdf_path)?;
@@ -191,7 +202,12 @@ impl Generator for Print {
             prompt: None,
             seed: None,
             by: By::CODE,
-            adjustments: style.adjustments(&compiled.print_plan.pages),
+            adjustments: [
+                style.adjustments(&compiled.print_plan.pages),
+                passed_over,
+                compiled.told,
+            ]
+            .concat(),
             used_fields: style.used_fields,
             not_followed: style.not_followed,
             // Root records open and unrun `cdsq` checks via `openChecks`/`unprovenChecks`.

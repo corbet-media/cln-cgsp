@@ -3,7 +3,6 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 
-use cgs::door::FileDoor;
 use cgs::middle::conform::{GeneratorRun, conform_generator};
 use cgs::noun::{Order, OrderId};
 use cgs::store::{OrderState, Store as _};
@@ -43,7 +42,7 @@ fn orders_validate_and_run_through_standin_engine() {
     );
 
     let schema = jsonschema::validator_for(&schema_for(KIND_PRINT).unwrap()).unwrap();
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let mut seen_ids: BTreeSet<OrderId> = BTreeSet::new();
 
     for path in &files {
@@ -182,7 +181,7 @@ sys.exit(1)
             "--store",
             store.to_str().unwrap(),
             "--door",
-            "tests/it/fixtures/door.json",
+            crate::common::saved_door().to_str().unwrap(),
             "--routes",
             routes_path.to_str().unwrap(),
         ]);
@@ -215,7 +214,7 @@ sys.exit(1)
     let findings = conform_generator(&GeneratorRun {
         program: &wrapper,
         orders: Path::new("orders"),
-        door: Path::new("tests/it/fixtures/door.json"),
+        door: crate::common::saved_door(),
         pieces: None,
         clients: None,
         campaigns: None,
@@ -233,7 +232,7 @@ sys.exit(1)
     let findings_sibling = conform_generator(&GeneratorRun {
         program: Path::new(bin),
         orders: Path::new("orders"),
-        door: Path::new("tests/it/fixtures/door.json"),
+        door: crate::common::saved_door(),
         pieces: None,
         clients: None,
         campaigns: None,
@@ -291,6 +290,7 @@ fn line_engine_matches_house_fonts_refuses_bad_args_and_returns_cli_forwards() {
     });
     let door_path = work.join("door.json");
     std::fs::write(&door_path, serde_json::to_vec(&line_look_bundle).unwrap()).unwrap();
+    cgs_testfonts::write(&door_path.with_extension("files")).unwrap();
     let mut routes_all: Vec<Value> = Vec::new();
     let dummy_part = work.join("dummy-part-line.py");
     std::fs::write(

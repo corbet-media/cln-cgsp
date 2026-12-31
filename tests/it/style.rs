@@ -1,9 +1,7 @@
 use std::collections::BTreeMap;
 
 use cgs::descriptions::{EntryView, Uses};
-use cgs::door::{
-    Bundle, EntryState, FileDoor, LoadedEntry, ResolvedField, ResolvedPart, ShowWords,
-};
+use cgs::door::{Bundle, EntryState, LoadedEntry, ResolvedField, ResolvedPart, ShowWords};
 use cgs::noun::{Order, PersonNote, PersonNoteKind};
 use cgs::store::OrderState;
 use cgsp::brief::KIND_PRINT;
@@ -51,6 +49,7 @@ fn full_loaded_entry(
         }],
         examples: Vec::new(),
         references: BTreeMap::new(),
+        files: Vec::new(),
     }
 }
 
@@ -460,7 +459,7 @@ fn full_bundle(
         entries.insert(k.to_owned(), v);
     }
 
-    let bundle_val = json!({
+    let mut bundle_val = json!({
         "contract": 1,
         "query": { "kind": "print.document" },
         "loading": { "piece": "cdsa", "commit": "1111111111111111111111111111111111111111" },
@@ -486,6 +485,7 @@ fn full_bundle(
         "provenance": {},
         "entries": entries
     });
+    cgs_testfonts::add_to(&mut bundle_val);
     let bundle = Bundle::from_json(&serde_json::to_vec(&bundle_val).unwrap()).unwrap();
     (bundle, bundle_val)
 }
@@ -614,6 +614,8 @@ fn every_followed_field_in_uses_toml_changes_design_parameters() {
         (("brand", "display-name"), json!("Alpine Guild")),
         (("brand", "slogan"), json!("Built to Last")),
         (("brand", "short-name"), json!("GUILD")),
+        (("brand", "clear-space"), json!(3.0)),
+        (("brand", "min-size-mm"), json!(20.0)),
         // look (32)
         (("look", "brand"), json!("alt-brand")),
         (("look", "polarity"), json!("dark")),
@@ -878,9 +880,16 @@ fn every_followed_field_in_uses_toml_changes_design_parameters() {
                 StubOtherGen("g", k),
             );
         }
+        // With a logo, so that what a brand asks of it has something to act on.
+        let logo: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 1"/>"#;
         let door_path = w.root.join("bundle.json");
-        std::fs::write(&door_path, serde_json::to_vec(bundle_val).unwrap()).unwrap();
-        let door = FileDoor::new(door_path);
+        cgs_testfonts::save(
+            &door_path,
+            bundle_val,
+            &[("brand", "horizontal-light.svg", logo)],
+        )
+        .unwrap();
+        let door = cgs::door::FileDoor::new(door_path);
         let cap = std::sync::Arc::new(std::sync::Mutex::new(None));
         let cap_tools = capture_tools(std::sync::Arc::clone(&cap));
         let print = Print::new();
@@ -1075,7 +1084,7 @@ fn unfollowed_fields_reported_and_person_words_win() {
     std::fs::create_dir_all(&dir).unwrap();
     let door_path = dir.join("bundle.json");
     std::fs::write(&door_path, serde_json::to_vec(&bundle_val).unwrap()).unwrap();
-    let door = FileDoor::new(door_path);
+    let door = crate::common::file_door(door_path);
 
     let mut order: Order = make_order(KIND_PRINT, base_brief());
     order.entries.insert("ui".to_owned(), "house-ui".to_owned());
@@ -1323,7 +1332,7 @@ fn unfollowed_fields_reported_and_person_words_win() {
     let mixed_out = cgs::kit::run(
         &Print::new(),
         &mixed_ord,
-        &mixed_world.env(&mixed_ord, &FileDoor::new(mixed_door_path)),
+        &mixed_world.env(&mixed_ord, &crate::common::file_door(mixed_door_path)),
     )
     .unwrap();
     assert_eq!(mixed_out.state, OrderState::Made, "{:?}", mixed_out.reasons);

@@ -14,5 +14,3 @@ Applications may use the library under different licenses subject to the LGPL's
 conditions. Distribution must preserve the library's notices and the openness
 of library modifications. The application license must not restrict those
 library rights.
-
-Third-party material keeps its own licence; `REUSE.toml` says which.

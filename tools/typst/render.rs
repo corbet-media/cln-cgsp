@@ -797,6 +797,7 @@ fn emit_page_body(
                 date,
                 brand_name,
                 brand_slogan,
+                logo,
                 x_mm,
                 y_mm,
                 width_mm,
@@ -823,6 +824,17 @@ fn emit_page_body(
                         body_pt + 1.0,
                         typst_quote(&look.ink_muted),
                         typst_text(sub),
+                    );
+                }
+                if let Some(logo) = logo {
+                    let _ = write!(
+                        out,
+                        ",\n  pad(top: {pad:.3}mm, bottom: {pad:.3}mm, image({}, width: {:.3}mm, height: {:.3}mm, fit: \"contain\", alt: {}))",
+                        typst_quote(&format!("/{}", logo.asset_path)),
+                        logo.width_mm,
+                        logo.height_mm,
+                        typst_quote(&logo.alt),
+                        pad = logo.pad_mm,
                     );
                 }
                 if let Some(bn) = brand_name {

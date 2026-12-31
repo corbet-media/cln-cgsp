@@ -50,7 +50,7 @@ fn run_with_mutator<F>(
 where
     F: Fn(&PrintPlan, &mut StandInOut) + Send + Sync + 'static,
 {
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let world = World::new(label);
     let mut order = make_order("print.document", brief);
     order.limits.rounds = Some(1);
@@ -182,7 +182,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
         ]
     });
     std::fs::write(&door_brand_path, serde_json::to_vec(&bundle_val).unwrap()).unwrap();
-    let brand_door = FileDoor::new(door_brand_path);
+    let brand_door = crate::common::file_door(door_brand_path);
     let mut b_order = make_order("print.document", base_brief());
     b_order.limits.rounds = Some(1);
     let b_world = World::new("chk-brand-ok");
@@ -211,7 +211,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
         serde_json::to_vec(&one_pg_bundle).unwrap(),
     )
     .unwrap();
-    let one_pg_door = FileDoor::new(one_pg_door_path);
+    let one_pg_door = crate::common::file_door(one_pg_door_path);
     let mut one_pg_brief = base_brief();
     one_pg_brief["sections"] = json!([{
         "id": "s1",
@@ -340,7 +340,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
     );
 
     // 15. Unreadable /LZWDecode content stream marks all stream-dependent checks Unproven (never Pass).
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let lzw_world = World::new("chk-lzw");
     let mut lzw_order = make_order("print.document", base_brief());
     lzw_order.work = Some("lzw-verify".to_owned());
@@ -429,7 +429,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
     });
     let pal_door_path = temp_dir("chk-off-pal").join("bundle.json");
     std::fs::write(&pal_door_path, serde_json::to_vec(&pal_bundle).unwrap()).unwrap();
-    let pal_door = FileDoor::new(pal_door_path);
+    let pal_door = crate::common::file_door(pal_door_path);
     let mut pal_order = make_order("print.document", base_brief());
     pal_order.limits.rounds = Some(1);
     let pal_world = World::new("chk-off-pal");
@@ -472,7 +472,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
         serde_json::to_vec(&facing_bundle).unwrap(),
     )
     .unwrap();
-    let facing_door = FileDoor::new(facing_door_path);
+    let facing_door = crate::common::file_door(facing_door_path);
     let mut facing_order = make_order("print.document", base_brief());
     facing_order.limits.rounds = Some(1);
     let facing_world = World::new("chk-facing");
@@ -522,7 +522,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
     });
     let ind_door_path = temp_dir("chk-zero-indent").join("bundle.json");
     std::fs::write(&ind_door_path, serde_json::to_vec(&ind_bundle).unwrap()).unwrap();
-    let ind_door = FileDoor::new(ind_door_path);
+    let ind_door = crate::common::file_door(ind_door_path);
     let mut ind_order = make_order("print.document", ind_brief);
     ind_order.limits.rounds = Some(1);
     let ind_world = World::new("chk-zero-indent");
@@ -620,7 +620,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
     });
     let just_door_path = temp_dir("chk-justify").join("bundle.json");
     std::fs::write(&just_door_path, serde_json::to_vec(&just_bundle).unwrap()).unwrap();
-    let just_door = FileDoor::new(just_door_path);
+    let just_door = crate::common::file_door(just_door_path);
     let mut just_brief = base_brief();
     just_brief["sections"][0]["paragraphs"] = json!([
         "First paragraph after heading sets context across justified lines cleanly.",
@@ -682,7 +682,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
     });
     let ctr_door_path = temp_dir("chk-ctr").join("bundle.json");
     std::fs::write(&ctr_door_path, serde_json::to_vec(&ctr_bundle).unwrap()).unwrap();
-    let ctr_door = FileDoor::new(ctr_door_path);
+    let ctr_door = crate::common::file_door(ctr_door_path);
     let mut ctr_brief = base_brief();
     ctr_brief["title"] = json!("Doc");
     let mut ctr_order = make_order("print.document", ctr_brief);
@@ -725,7 +725,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
     });
     let sec_door_path = temp_dir("chk-recto-lvl2").join("bundle.json");
     std::fs::write(&sec_door_path, serde_json::to_vec(&sec_bundle).unwrap()).unwrap();
-    let sec_door = FileDoor::new(sec_door_path);
+    let sec_door = crate::common::file_door(sec_door_path);
     let mut sub_brief = base_brief();
     sub_brief["sections"] = json!([
         {
@@ -774,7 +774,7 @@ fn all_nine_cgsp_checks_pass_on_valid_output_and_fail_on_defects() {
     });
     let hyph_door_path = temp_dir("chk-hyph-lit").join("bundle.json");
     std::fs::write(&hyph_door_path, serde_json::to_vec(&hyph_bundle).unwrap()).unwrap();
-    let hyph_door = FileDoor::new(hyph_door_path);
+    let hyph_door = crate::common::file_door(hyph_door_path);
     let mut hyph_brief = base_brief();
     let filler: Vec<String> = (1..=36)
         .map(|i| format!("Filler line {i} containing self- contained diagnostic telemetry readings across units."))
@@ -925,7 +925,7 @@ kept = "language tag matches"
     });
     let door_path = tmp.join("bundle.json");
     std::fs::write(&door_path, serde_json::to_vec(&bundle_val).unwrap()).unwrap();
-    let door = FileDoor::new(door_path);
+    let door = crate::common::file_door(door_path);
 
     let world = World::new("cdsq-local-run");
     let mut order = make_order("print.document", base_brief());
@@ -1151,7 +1151,7 @@ fn embedded_figure_interior_gridlines_do_not_trigger_contrast_or_palette_while_e
 
     // 1. Low-contrast #9AA5B4 rule and off-palette #E610D9 fill strictly INSIDE the embedded SVG interior pass.
     let inside_outcome = {
-        let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+        let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
         let world = World::new("chk-fig-interior-pass");
         let mut order = make_order("print.document", brief.clone());
         order.limits.rounds = Some(1);
@@ -1197,7 +1197,7 @@ fn embedded_figure_interior_gridlines_do_not_trigger_contrast_or_palette_while_e
 
     // 2. Identical low-contrast rule & off-palette fill placed OUTSIDE any figure interior MUST fail.
     let outside_outcome = {
-        let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+        let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
         let world = World::new("chk-fig-exterior-fail");
         let mut order = make_order("print.document", brief);
         order.limits.rounds = Some(1);
@@ -1280,7 +1280,7 @@ kept = "Headings match case."
         });
         let p = tmp.join(format!("{name}.json"));
         std::fs::write(&p, serde_json::to_vec(&bundle_val).unwrap()).unwrap();
-        FileDoor::new(p)
+        crate::common::file_door(p)
     };
 
     // 1. order.language ("en-GB") overrides tone.language-tag ("en-US") and rejects US "color".
@@ -1441,7 +1441,7 @@ fn tone_pdf_lang_required_region_checked_figure_interior_excluded_and_report_rou
         });
         let p = tmp.join(format!("{name}.json"));
         std::fs::write(&p, serde_json::to_vec(&bundle_val).unwrap()).unwrap();
-        FileDoor::new(p)
+        crate::common::file_door(p)
     };
 
     // 1. Missing /Lang or wrong region (/Lang (en-US) on en-GB order) fails p.tone.language_tag.

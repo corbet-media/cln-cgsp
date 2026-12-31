@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use cgs::descriptions::FieldAdjustment;
+use cgs::faces::Fonts;
 use cgs::kit::{InputBlob, Make, PartsCall};
 use cgs::noun::{Mark, MarkKind, MarkPosition};
 use cgs::parts::{PartOrder, PartWork};
@@ -12,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::brief::{BriefRights, DocumentKind, FigureSpec, FloatWidth, PrintBrief, TableSpec};
+use crate::logo::{self, Logo, PlannedLogo, Staged};
 use crate::style::{self, PT_PER_CSS_PX, ResolvedPrintStyle};
 use crate::tone;
 
@@ -123,6 +126,9 @@ pub enum PlannedBlock {
         date: Option<String>,
         brand_name: Option<String>,
         brand_slogan: Option<String>,
+        /// In the place of the name, where the brand has a file for it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        logo: Option<PlannedLogo>,
         x_mm: f64,
         y_mm: f64,
         width_mm: f64,
@@ -296,6 +302,10 @@ pub struct CompiledPlan {
     pub brief_alt: Option<BTreeMap<String, String>>,
     pub people: Vec<String>,
     pub used_part_works: Vec<PartWork>,
+    /// What has to be told about the brand's logo.
+    pub told: Vec<FieldAdjustment>,
+    /// Whether the pages carry the logo, so that what the brand asks of it was followed.
+    pub has_logo: bool,
 }
 
 struct ResolvedFigure {
@@ -323,12 +333,21 @@ struct ResolvedSection {
 pub fn compile(
     make: &Make<'_>,
     style: &ResolvedPrintStyle,
+    fonts: &Fonts,
     work_dir: &Path,
 ) -> Result<CompiledPlan> {
     let brief = PrintBrief::from_map(&make.order.brief, make.order.rough)?;
-    validate_style_before_parts(style, make.inputs)?;
     let staged_inputs = stage_inputs(make.inputs, work_dir)?;
-    stage_fonts(make.inputs, work_dir)?;
+    // The engine reads fonts and pictures from the plan folder only: the design's and the order's.
+    fonts.write_into(&work_dir.join("fonts"))?;
+    let mut told = Vec::new();
+    let logo = match logo::stage(make.design, style, work_dir)? {
+        Staged::Logo(logo) => Some(logo),
+        Staged::Name(why) => {
+            told.extend(why);
+            None
+        }
+    };
     let mut words: Vec<String> = make.person_words.iter().map(|n| n.text.clone()).collect();
     words.extend(style.entry_words.iter().cloned());
 
@@ -357,7 +376,16 @@ pub fn compile(
         .iter()
         .filter_map(|s| s.outline_meta.clone())
         .collect();
-    let pages = paginate(&brief, &sections, style);
+    let pages = paginate(&brief, &sections, style, logo.as_ref());
+    let drawn = pages
+        .iter()
+        .flat_map(|page| &page.blocks)
+        .find_map(|block| match block {
+            PlannedBlock::Title { logo, .. } => logo.as_ref(),
+            _ => None,
+        });
+    told.extend(drawn.and_then(|logo| logo.below_min(style)));
+    let has_logo = drawn.is_some();
     let marks = build_marks(&pages, &sections);
 
     let language = make
@@ -399,6 +427,8 @@ pub fn compile(
         brief_alt: brief.alt.clone(),
         people: brief.people.clone(),
         used_part_works,
+        told,
+        has_logo,
     })
 }
 
@@ -501,126 +531,6 @@ fn stage_inputs(
         all,
         companions,
     })
-}
-
-const BUNDLED_FONTS: &[(&str, &[u8])] = &[
-    (
-        "NotoSans-Regular.ttf",
-        include_bytes!("../fonts/NotoSans-Regular.ttf"),
-    ),
-    (
-        "NotoSans-Bold.ttf",
-        include_bytes!("../fonts/NotoSans-Bold.ttf"),
-    ),
-    (
-        "NotoSans-Italic.ttf",
-        include_bytes!("../fonts/NotoSans-Italic.ttf"),
-    ),
-    (
-        "NotoSansMono-Regular.ttf",
-        include_bytes!("../fonts/NotoSansMono-Regular.ttf"),
-    ),
-    (
-        "NotoSerif-Regular.ttf",
-        include_bytes!("../fonts/NotoSerif-Regular.ttf"),
-    ),
-    (
-        "NotoSerif-Bold.ttf",
-        include_bytes!("../fonts/NotoSerif-Bold.ttf"),
-    ),
-    (
-        "NotoSerif-Italic.ttf",
-        include_bytes!("../fonts/NotoSerif-Italic.ttf"),
-    ),
-];
-
-fn validate_style_before_parts(
-    style: &ResolvedPrintStyle,
-    inputs: &BTreeMap<String, Vec<InputBlob>>,
-) -> Result<()> {
-    let has_font_inputs = inputs.iter().any(|(role, blobs)| {
-        matches!(role.as_str(), "font" | "fonts")
-            || blobs
-                .iter()
-                .any(|b| is_font_media_type(&b.descriptor.media_type))
-    });
-    if !has_font_inputs {
-        for (field, stack) in [
-            ("look.displayFace", &style.look.display_face),
-            ("look.bodyFace", &style.look.body_face),
-            ("look.monoFace", &style.look.mono_face),
-        ] {
-            let resolvable = stack.iter().any(|item| {
-                matches!(
-                    item.trim().to_ascii_lowercase().as_str(),
-                    "noto sans"
-                        | "noto serif"
-                        | "noto sans mono"
-                        | "sans-serif"
-                        | "sansserif"
-                        | "ui-sans-serif"
-                        | "system-ui"
-                        | "serif"
-                        | "ui-serif"
-                        | "monospace"
-                        | "ui-monospace"
-                )
-            });
-            if !resolvable {
-                return Err(Refusal::invalid(format!(
-                    "{field} font stack {:?} has no match in bundled OFL fonts and no font inputs were supplied",
-                    stack
-                )));
-            }
-        }
-    }
-    Ok(())
-}
-
-fn is_font_media_type(mt: &str) -> bool {
-    mt.starts_with("font/")
-        || matches!(
-            mt,
-            "application/font-sfnt"
-                | "application/vnd.ms-opentype"
-                | "application/x-font-ttf"
-                | "application/x-font-opentype"
-        )
-}
-
-/// Populates `work_dir/fonts/` with bundled OFL-1.1 fonts plus any font blobs
-/// from `make.inputs`, so the engine runs exclusively against the plan folder.
-fn stage_fonts(inputs: &BTreeMap<String, Vec<InputBlob>>, work_dir: &Path) -> Result<()> {
-    let fonts_dir = work_dir.join("fonts");
-    std::fs::create_dir_all(&fonts_dir)
-        .map_err(|e| Refusal::unavailable(format!("{}: {e}", fonts_dir.display())))?;
-    for (name, bytes) in BUNDLED_FONTS {
-        std::fs::write(fonts_dir.join(name), bytes)
-            .map_err(|e| Refusal::unavailable(format!("{name}: {e}")))?;
-    }
-    for (idx, (role, blobs)) in inputs.iter().enumerate() {
-        let safe_role = sanitize_role_stem(role);
-        for (b_idx, blob) in blobs.iter().enumerate() {
-            let mt = blob.descriptor.media_type.as_str();
-            let is_font = is_font_media_type(mt) || matches!(role.as_str(), "font" | "fonts");
-            if !is_font {
-                continue;
-            }
-            if mt == "font/woff2" {
-                return Err(Refusal::invalid(
-                    "font/woff2 inputs are not supported; provide font/ttf or font/otf fonts",
-                ));
-            }
-            let ext = match mt {
-                "font/otf" | "application/vnd.ms-opentype" | "application/x-font-opentype" => "otf",
-                _ => "ttf",
-            };
-            let filename = format!("input-{idx:02}-{b_idx:02}-{safe_role}.{ext}");
-            std::fs::write(fonts_dir.join(&filename), &blob.bytes)
-                .map_err(|e| Refusal::unavailable(format!("fonts/{filename}: {e}")))?;
-        }
-    }
-    Ok(())
 }
 
 struct PartSpecRef<'a> {
@@ -2162,6 +2072,7 @@ fn paginate(
     brief: &PrintBrief,
     sections: &[ResolvedSection],
     style: &ResolvedPrintStyle,
+    logo: Option<&Logo>,
 ) -> Vec<PlannedPage> {
     let p = &style.page;
     let body_pt = style.look.body_pt();
@@ -2206,43 +2117,46 @@ fn paginate(
         "opener"
     };
 
-    if has_cover {
-        let mut cov = compute_page_geometry(1, "cover", style, None);
-        cov.blocks.push(PlannedBlock::Title {
+    // The title block: on a cover, on a title page, or above the text of the first page. With a
+    // logo the brand's name is not written, the logo stands in its place and the block is higher by
+    // what the logo needs. Returns the block and its height.
+    let title_block = |pg: &PlannedPage, y_mm: f64, base_mm: f64| {
+        let logo = logo.and_then(|logo| logo.planned(style, pg.body_width_mm, line_mm));
+        let name = &style.brand.display_name;
+        let height_mm = base_mm
+            + logo.as_ref().map_or(0.0, |logo| {
+                logo.extra_mm(name.is_some() && style.brand.slogan.is_none(), line_mm)
+            });
+        let block = PlannedBlock::Title {
             title: format_doc_text(&brief.title, style),
             subtitle: brief.subtitle.clone(),
             author: brief.author.clone(),
             date: brief.date.clone(),
-            brand_name: style.brand.display_name.clone(),
+            brand_name: name.clone().filter(|_| logo.is_none()),
             brand_slogan: style.brand.slogan.clone(),
-            x_mm: cov.body_x_mm,
-            y_mm: cov.body_y_mm + p.opener_sinkage_mm,
-            width_mm: cov.body_width_mm,
-            height_mm: 36.0,
+            logo,
+            x_mm: pg.body_x_mm,
+            y_mm,
+            width_mm: pg.body_width_mm,
+            height_mm,
             font_pt: display_pt,
             weight: style.look.weight_display,
             tracking_em: style.look.tracking_display_em,
-        });
+        };
+        (block, height_mm)
+    };
+
+    if has_cover {
+        let mut cov = compute_page_geometry(1, "cover", style, None);
+        let (title, _) = title_block(&cov, cov.body_y_mm + p.opener_sinkage_mm, 36.0);
+        cov.blocks.push(title);
         pages.push(cov);
     }
     if has_title {
         let next_num = pages.len() as u32 + 1;
         let mut tp = compute_page_geometry(next_num, "title", style, None);
-        tp.blocks.push(PlannedBlock::Title {
-            title: format_doc_text(&brief.title, style),
-            subtitle: brief.subtitle.clone(),
-            author: brief.author.clone(),
-            date: brief.date.clone(),
-            brand_name: style.brand.display_name.clone(),
-            brand_slogan: style.brand.slogan.clone(),
-            x_mm: tp.body_x_mm,
-            y_mm: tp.body_y_mm + p.opener_sinkage_mm,
-            width_mm: tp.body_width_mm,
-            height_mm: 30.0,
-            font_pt: display_pt,
-            weight: style.look.weight_display,
-            tracking_em: style.look.tracking_display_em,
-        });
+        let (title, _) = title_block(&tp, tp.body_y_mm + p.opener_sinkage_mm, 30.0);
+        tp.blocks.push(title);
         pages.push(tp);
     }
 
@@ -2272,22 +2186,9 @@ fn paginate(
     if !has_cover && !has_title {
         let pg = &mut pages[cur_page_idx];
         let title_h = (display_pt * style.look.line_height_display / PT_PER_MM) * 2.2 + 6.0;
-        pg.blocks.push(PlannedBlock::Title {
-            title: format_doc_text(&brief.title, style),
-            subtitle: brief.subtitle.clone(),
-            author: brief.author.clone(),
-            date: brief.date.clone(),
-            brand_name: style.brand.display_name.clone(),
-            brand_slogan: style.brand.slogan.clone(),
-            x_mm: pg.body_x_mm,
-            y_mm: cur_y_mm,
-            width_mm: pg.body_width_mm,
-            height_mm: title_h,
-            font_pt: display_pt,
-            weight: style.look.weight_display,
-            tracking_em: style.look.tracking_display_em,
-        });
-        cur_y_mm += title_h + line_mm;
+        let (title, height_mm) = title_block(pg, cur_y_mm, title_h);
+        pg.blocks.push(title);
+        cur_y_mm += height_mm + line_mm;
         col_end_y.fill(cur_y_mm);
     }
 

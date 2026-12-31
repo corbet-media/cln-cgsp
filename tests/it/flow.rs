@@ -1,6 +1,5 @@
 use std::path::Path;
 
-use cgs::door::FileDoor;
 use cgs::noun::{Order, OrderId, VersionRef};
 use cgs::store::{OrderState, Store as _, VersionQuery};
 use cgsp::brief::KIND_PRINT;
@@ -25,7 +24,7 @@ fn rough_like_revises_and_skill_length_hold() {
     assert!(mistakes_md.contains("**how to spot it**"));
     assert!(mistakes_md.contains("**what to do**"));
 
-    let door = FileDoor::new(Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door = crate::common::file_door(Path::new("tests/it/fixtures/door.json").to_path_buf());
     let world = World::new("flow");
     let print = Print::new();
 

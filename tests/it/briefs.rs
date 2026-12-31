@@ -160,7 +160,6 @@ fn print_brief_collects_all_faults_and_rejects_unknown_fields() {
 #[test]
 fn invalid_alt_language_tag_refuses_before_paid_parts() {
     use cgs::Code;
-    use cgs::door::FileDoor;
     use cgs::kit::{Check, Generator, Made, MadeOutput, Make};
     use cgs::noun::{By, Declaration, Determinism, KindDecl, MarkDecl, MarkKind, Rights, Styles};
     use cgs::parts::LocalParts;
@@ -352,7 +351,8 @@ fn invalid_alt_language_tag_refuses_before_paid_parts() {
     ord.limits.cost_limit =
         serde_json::from_value(json!({ "amount": "1.00", "currency": "USD" })).unwrap();
     let approvals = cgs::spend::StoreApprovals(&world.store);
-    let door = FileDoor::new(std::path::Path::new("tests/it/fixtures/door.json").to_path_buf());
+    let door =
+        crate::common::file_door(std::path::Path::new("tests/it/fixtures/door.json").to_path_buf());
     let tools = crate::common::stand_in_tools();
     let mut env = world.env_with_parts(&ord, &door, &parts);
     env.tools = Some(&tools);

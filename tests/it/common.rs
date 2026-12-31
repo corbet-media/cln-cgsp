@@ -1,11 +1,12 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use cgs::cal::convention::agent::{Context, IdempotencyKey};
 use cgs::cal::convention::envelope::{Actor, Cause};
 use cgs::cal::convention::external::External;
-use cgs::door::Door;
+use cgs::door::{Door, FileDoor};
 use cgs::kit::{Check, Env, Generator, Made, MadeOutput, Make};
 use cgs::noun::{By, Declaration, Determinism, KindDecl, Order, OrderId, Rights, Styles};
 use cgs::parts::{LocalParts, Parts};
@@ -24,6 +25,34 @@ pub fn temp_dir(label: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&p);
     std::fs::create_dir_all(&p).unwrap();
     p
+}
+
+/// The fonts that `fixtures/door.json` and the answers made from it list, written out once.
+fn fonts_dir() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dir = temp_dir("fonts");
+        cgs_testfonts::write(&dir).unwrap();
+        dir
+    })
+}
+
+/// A door that answers with a saved bundle and hands over the test fonts.
+pub fn file_door(bundle: impl Into<PathBuf>) -> FileDoor {
+    FileDoor::new(bundle).with_files(fonts_dir())
+}
+
+/// `fixtures/door.json` with its files beside it, for what takes the path of a saved answer.
+pub fn saved_door() -> &'static Path {
+    static PATH: OnceLock<PathBuf> = OnceLock::new();
+    PATH.get_or_init(|| {
+        let dir = temp_dir("saved-door");
+        let path = dir.join("door.json");
+        let answer = std::fs::read("tests/it/fixtures/door.json").unwrap();
+        let answer = serde_json::from_slice(&answer).unwrap();
+        cgs_testfonts::save(&path, &answer, &[]).unwrap();
+        path
+    })
 }
 
 pub struct World {
@@ -248,16 +277,19 @@ pub fn render_standin_pdf(plan: &PrintPlan) -> (Vec<u8>, Vec<ToolMark>) {
     let body_pt = look["typeBasePx"].as_f64().unwrap_or(14.0) * (72.0 / 96.0);
     let rule_rgb = hex_rgb01(look["rule"].as_str().unwrap());
     let pick_font = |arr_key: &str, bold: bool| -> &'static str {
-        let first = look[arr_key]
+        // The whole list: its head is the family that was taken, the look's own wish follows.
+        let is_serif = look[arr_key]
             .as_array()
-            .and_then(|a| a.first())
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_ascii_lowercase();
-        let is_serif = first.contains("serif") && !first.contains("sans")
-            || first.contains("times")
-            || first.contains("georgia")
-            || first.contains("garamond");
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str())
+            .map(str::to_ascii_lowercase)
+            .any(|face| {
+                face.contains("serif") && !face.contains("sans")
+                    || face.contains("times")
+                    || face.contains("georgia")
+                    || face.contains("garamond")
+            });
         match (is_serif, bold) {
             (true, false) => "Times-Roman",
             (true, true) => "Times-Bold",

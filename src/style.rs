@@ -3,14 +3,16 @@
 
 use std::collections::BTreeMap;
 
+use cgs::Result;
 use cgs::descriptions::{EntryView, FieldAdjustment, MadeNotFollowed, Uses};
 use cgs::door::Usual;
+use cgs::faces::Fonts;
 use cgs::noun::PersonNote;
 use cgs_colour::{Rgba, contrast};
 use cgs_design::words::has_affirmative_phrase;
 use cgs_design::{
-    BrandTokens, DesignReader, OpenChoice, OutlineSpec, PageLayout, Palette, PaletteOptions,
-    PaletteRole, REASON_UNKNOWN_VALUE, Shown, Spacing, SurfaceStyle, Typography,
+    BrandTokens, DesignReader, MarkRules, OpenChoice, OutlineSpec, PageLayout, Palette,
+    PaletteOptions, PaletteRole, REASON_UNKNOWN_VALUE, Shown, Spacing, SurfaceStyle, Typography,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -357,6 +359,8 @@ pub struct ResolvedPrintStyle {
     pub colours: Palette,
     pub page: PageParams,
     pub brand: BrandParams,
+    /// What the brand asks of its logo; followed only where one is drawn.
+    pub mark: MarkRules,
     pub look: LookParams,
     pub outline: OutlineParams,
     pub graphic: GraphicParams,
@@ -369,6 +373,29 @@ pub struct ResolvedPrintStyle {
 }
 
 impl ResolvedPrintStyle {
+    /// Puts the family whose files are at hand at the head of each face's list, so that the plan
+    /// names what is drawn, and tells which families were passed over. A list that already begins
+    /// with it stays as it is.
+    pub fn take_faces(&mut self, fonts: &Fonts) -> Result<Vec<FieldAdjustment>> {
+        let look = &mut self.look;
+        let told = [
+            fonts.take("look.display-face", &mut look.display_face)?,
+            fonts.take("look.body-face", &mut look.body_face)?,
+            fonts.take("look.mono-face", &mut look.mono_face)?,
+        ];
+        Ok(told.into_iter().flatten().collect())
+    }
+
+    /// No logo is drawn: what the brand asks of it was not followed by anything.
+    pub fn forget_mark_rules(&mut self) {
+        if let Some(fields) = self.used_fields.get_mut("brand") {
+            fields.retain(|field| field != "clear-space" && field != "min-size-mm");
+            if fields.is_empty() {
+                self.used_fields.remove("brand");
+            }
+        }
+    }
+
     /// Without an order: its language and the door's usual values are missing.
     pub fn resolve(entries: &BTreeMap<String, EntryView>, person_notes: &[PersonNote]) -> Self {
         Self::resolve_for_order(entries, person_notes, None, usual::copy())
@@ -391,6 +418,7 @@ impl ResolvedPrintStyle {
 
         let mut page = resolve_page(&mut reader);
         let brand = BrandTokens::read(&mut reader);
+        let mark = MarkRules::in_print(&mut reader);
         let look_brand_ref = reader
             .reference(&["look.brand"], "brand", true)
             .map(|r| r.expr);
@@ -454,6 +482,7 @@ impl ResolvedPrintStyle {
             colours: pal,
             page,
             brand,
+            mark,
             look,
             outline,
             graphic,
@@ -575,7 +604,7 @@ impl ResolvedPrintStyle {
     }
 
     pub fn design_json(&self) -> Value {
-        json!({
+        let mut design = json!({
             "description": self.description_name,
             "page": self.page,
             "brand": self.brand,
@@ -586,7 +615,15 @@ impl ResolvedPrintStyle {
             "tone": self.tone,
             "entryWords": self.entry_words,
             "personWords": self.person_words,
-        })
+        });
+        // Only where the brand asks something: a plan of a design without it reads as before.
+        if self.mark.clear_space.is_some() || self.mark.min_height.is_some() {
+            design["mark"] = json!({
+                "clearSpace": self.mark.clear_space,
+                "minSizeMm": self.mark.min_height,
+            });
+        }
+        design
     }
 }
 
